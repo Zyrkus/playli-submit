@@ -59,7 +59,7 @@ update curators set owner_id = (select id from profiles where email = 'DEINE@EMA
 ```
 
 ### 6. Vor dem Livegang ergänzen
-- `src/lib/config.ts` → `IMPRESSUM`: Geschäftsführer, Registergericht, HRB, USt-IdNr, E-Mail, Telefon.
+- `src/lib/config.ts` → `IMPRESSUM`: ZYRKUS-Daten sind eingetragen; optional Telefonnummer ergänzen.
 - AGB/Datenschutz einmal juristisch prüfen lassen.
 - Preise in `CREDIT_PACKS` anpassen, falls gewünscht.
 

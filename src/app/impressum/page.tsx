@@ -9,7 +9,7 @@ export default function Impressum() {
     <Prose>
       <h1>Impressum</h1>
       <p><strong>{I.firma}</strong><br />{I.zusatz}<br />{I.strasse}<br />{I.ort}<br />{I.land}</p>
-      {I.geschaeftsfuehrer && <p>Vertreten durch die Geschäftsführung: {I.geschaeftsfuehrer}</p>}
+      {I.geschaeftsfuehrer && <p>Vertreten durch die Geschäftsführer: {I.geschaeftsfuehrer}</p>}
       {(I.registergericht || I.hrb) && <p>Registergericht: {I.registergericht}<br />Registernummer: {I.hrb}</p>}
       {I.ustId && <p>Umsatzsteuer-ID gemäß § 27a UStG: {I.ustId}</p>}
       {(I.email || I.telefon) && (
