@@ -46,7 +46,7 @@ export const euro = (cents: number) =>
 /** Impressum-Angaben (§ 5 DDG). Leere Felder bitte ergänzen – sie werden bis dahin ausgeblendet. */
 export const IMPRESSUM = {
   firma: "ZYRKUS GmbH",
-  zusatz: "Playli Network – a Division of ZYRKUS GmbH",
+  zusatz: "Playli ist ein Angebot der ZYRKUS GmbH.",
   strasse: "Gürtelstraße 30",
   ort: "10247 Berlin",
   land: "Deutschland",

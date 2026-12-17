@@ -5,7 +5,7 @@ export function Footer() {
   return (
     <footer className="mt-24 border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-8 text-sm text-muted">
-        <span>© {new Date().getFullYear()} Playli Network · a Division of ZYRKUS GmbH</span>
+        <span>© {new Date().getFullYear()} Playli · ein Angebot der ZYRKUS GmbH</span>
         <span className="ml-auto flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/faq" className="hover:text-ink">FAQ</Link>
           <Link href="/curator/apply" className="hover:text-ink">Kurator werden</Link>
