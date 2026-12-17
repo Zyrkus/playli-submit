@@ -1,0 +1,74 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { fetchPlaylist, resolveSpotifyInput } from "@/lib/spotify";
+
+export type PlState = { error?: string; ok?: string };
+
+const parseTags = (raw: string) =>
+  [...new Set(raw.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 12);
+
+export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> {
+  const curatorId = String(form.get("curator_id"));
+  const id = await resolveSpotifyInput(String(form.get("link") ?? ""), "playlist");
+  if (!id) return { error: "Kein gültiger Spotify-Playlist-Link." };
+  const info = await fetchPlaylist(id);
+  if (!info) return { error: "Playlist nicht gefunden oder privat." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("playlists").insert({
+    curator_id: curatorId,
+    spotify_id: id,
+    name: info.name,
+    description: info.description,
+    image_url: info.image_url,
+    followers: info.followers,
+    tags: parseTags(String(form.get("tags") ?? "")),
+  });
+  if (error) return { error: error.code === "23505" ? "Diese Playlist ist schon eingetragen." : error.message };
+  revalidatePath("/curator/playlists");
+  return { ok: `„${info.name}“ hinzugefügt.` };
+}
+
+export async function updatePlaylist(form: FormData) {
+  const supabase = await createClient();
+  const cost = Math.min(10, Math.max(1, Number(form.get("premium_cost") ?? 1) || 1));
+  await supabase
+    .from("playlists")
+    .update({
+      tags: parseTags(String(form.get("tags") ?? "")),
+      accepts_submissions: form.get("accepts_submissions") === "on",
+      allow_free: form.get("allow_free") === "on",
+      premium_cost: cost,
+      sort: Number(form.get("sort") ?? 100) || 100,
+    })
+    .eq("id", String(form.get("id")));
+  revalidatePath("/curator/playlists");
+}
+
+export async function refreshPlaylist(form: FormData) {
+  const supabase = await createClient();
+  const { data: pl } = await supabase.from("playlists").select("spotify_id").eq("id", String(form.get("id"))).single();
+  if (!pl) return;
+  const info = await fetchPlaylist(pl.spotify_id);
+  if (!info) return;
+  await supabase
+    .from("playlists")
+    .update({ name: info.name, image_url: info.image_url, ...(info.followers != null ? { followers: info.followers } : {}) })
+    .eq("id", String(form.get("id")));
+  revalidatePath("/curator/playlists");
+}
+
+/** Löscht nur Playlists ohne Einreichungen – sonst wird sie nur geschlossen (Credits/Historie bleiben erhalten). */
+export async function deletePlaylist(form: FormData) {
+  const id = String(form.get("id"));
+  const supabase = await createClient();
+  const { count } = await supabase.from("submissions").select("id", { count: "exact", head: true }).eq("playlist_id", id);
+  if ((count ?? 0) > 0) {
+    await supabase.from("playlists").update({ accepts_submissions: false }).eq("id", id);
+  } else {
+    await supabase.from("playlists").delete().eq("id", id);
+  }
+  revalidatePath("/curator/playlists");
+}
+

@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { Prose } from "@/components/Prose";
+import { IMPRESSUM as I } from "@/lib/config";
+
+export const metadata: Metadata = { title: "Datenschutz" };
+
+export default function Datenschutz() {
+  return (
+    <Prose>
+      <h1>Datenschutzerklärung</h1>
+      <h2>1. Verantwortlicher</h2>
+      <p>{I.firma}, {I.strasse}, {I.ort}{I.email && <>, <a href={`mailto:${I.email}`}>{I.email}</a></>}</p>
+
+      <h2>2. Welche Daten wir verarbeiten</h2>
+      <ul>
+        <li><strong>Konto:</strong> E-Mail-Adresse, optional Artist-Name, Spotify-Artist-Link, Instagram-Handle.</li>
+        <li><strong>Einreichungen:</strong> eingereichte Spotify-Tracks, gewählte Playlists und Tags, dein Pitch, Entscheidungen und Feedback.</li>
+        <li><strong>Zahlungen:</strong> Credit-Käufe (Betrag, Zeitpunkt, Zahlungs-ID). Zahlungsdaten wie Kartennummern verarbeitet ausschließlich Stripe.</li>
+        <li><strong>Technisch:</strong> Server-Logs (IP-Adresse, Zeitpunkt, Seite) und ein Sitzungs-Cookie für den Login.</li>
+      </ul>
+      <p>Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO), bei Logs unser berechtigtes Interesse am sicheren Betrieb (lit. f) und bei Rechnungsdaten gesetzliche Aufbewahrungspflichten (lit. c).</p>
+
+      <h2>3. Weitergabe</h2>
+      <p>Kuratoren der Playlists, bei denen du einreichst, sehen deinen Track, Artist-Namen, Instagram-Handle, Tags und Pitch. Wir setzen folgende Auftragsverarbeiter ein:</p>
+      <ul>
+        <li>Supabase Inc. (Datenbank und Login, Serverstandort EU/Frankfurt)</li>
+        <li>Vercel Inc. (Hosting)</li>
+        <li>Stripe Payments Europe Ltd. (Zahlungsabwicklung)</li>
+        <li>Resend (Versand von Benachrichtigungs-E-Mails)</li>
+      </ul>
+      <p>Soweit Daten in die USA übermittelt werden, erfolgt dies auf Grundlage des EU-US Data Privacy Framework bzw. von EU-Standardvertragsklauseln.</p>
+
+      <h2>4. Spotify-Player</h2>
+      <p>Zum Anhören von Songs binden wir den Spotify-Player ein. Beim Laden des Players wird eine Verbindung zu Spotify AB (Schweden) aufgebaut, dabei kann Spotify deine IP-Adresse und Cookies verarbeiten. Es gilt die Datenschutzerklärung von Spotify.</p>
+
+      <h2>5. Speicherdauer</h2>
+      <p>Kontodaten speichern wir, bis du dein Konto löschen lässt. Zahlungsbelege bewahren wir gemäß Handels- und Steuerrecht bis zu 10 Jahre auf.</p>
+
+      <h2>6. Deine Rechte</h2>
+      <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde, z. B. der Berliner Beauftragten für Datenschutz und Informationsfreiheit. Für Anfragen und Kontolöschung schreib uns{I.email && <> an <a href={`mailto:${I.email}`}>{I.email}</a></>}.</p>
+    </Prose>
+  );
+}

@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0b10;
+  --color-surface: #14141c;
+  --color-surface-2: #1c1c27;
+  --color-line: #2a2a38;
+  --color-ink: #f4f4f7;
+  --color-muted: #9a9aae;
+  --color-accent: #8b5cf6;
+  --color-accent-2: #ff5c7a;
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html { color-scheme: dark; }
+body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); }
+
+.gradient-text {
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  border-radius: 9999px; padding: .65rem 1.25rem; font-weight: 600; font-size: .95rem;
+  transition: transform .1s, opacity .15s, background .15s;
+}
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2)); color: white; }
+.btn-ghost { background: var(--color-surface-2); color: var(--color-ink); border: 1px solid var(--color-line); }
+.btn-ghost:hover { background: var(--color-line); }
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 1rem; }
+.input {
+  width: 100%; background: var(--color-surface-2); border: 1px solid var(--color-line); border-radius: .75rem;
+  padding: .65rem .9rem; color: var(--color-ink); outline: none;
+}
+.input:focus { border-color: var(--color-accent); }
+.chip {
+  border: 1px solid var(--color-line); border-radius: 9999px; padding: .3rem .75rem; font-size: .85rem;
+  background: var(--color-surface-2); color: var(--color-muted); transition: all .12s;
+}
+.chip[data-on="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); border-color: var(--color-accent); color: var(--color-ink); }
+.label { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--color-muted); }

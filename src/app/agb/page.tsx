@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { Prose } from "@/components/Prose";
+import { IMPRESSUM as I } from "@/lib/config";
+
+export const metadata: Metadata = { title: "AGB" };
+
+export default function AGB() {
+  return (
+    <Prose>
+      <h1>Allgemeine Geschäftsbedingungen</h1>
+      <h2>1. Anbieter und Leistung</h2>
+      <p>Playli Submit ist ein Angebot der {I.firma}, {I.strasse}, {I.ort}. Artists und Labels können Musik bei Playlists des Playli-Netzwerks und freigeschalteter Kuratoren zur Prüfung einreichen.</p>
+      <h2>2. Keine bezahlte Platzierung</h2>
+      <p>Mit Credits wird ausschließlich die garantierte Prüfung einer Einreichung innerhalb der angegebenen Frist und ein schriftliches Feedback bezahlt. Ein Anspruch auf Aufnahme in eine Playlist, auf eine bestimmte Position oder auf Streams besteht nicht. Kuratoren entscheiden frei nach musikalischer Passung.</p>
+      <h2>3. Credits</h2>
+      <ul>
+        <li>Credits werden über Stripe gekauft und nach Zahlungseingang gutgeschrieben. Sie verfallen nicht und sind nicht übertragbar oder auszahlbar.</li>
+        <li>Wird eine Premium-Einreichung nicht innerhalb der garantierten Frist beantwortet, werden die dafür eingesetzten Credits automatisch erstattet.</li>
+        <li>Kostenlose Einreichungen sind auf ein Wochenkontingent begrenzt und werden ohne Antwortgarantie bearbeitet.</li>
+      </ul>
+      <h2>4. Widerrufsrecht</h2>
+      <p>Verbraucher haben ein 14-tägiges Widerrufsrecht ab Kauf. Es erlischt für Credits, die mit ausdrücklicher Zustimmung bereits für Einreichungen eingesetzt wurden. Nicht genutzte Credits erstatten wir bei Widerruf innerhalb der Frist vollständig. Der Widerruf ist formlos per E-Mail möglich{I.email && <> an <a href={`mailto:${I.email}`}>{I.email}</a></>}.</p>
+      <h2>5. Pflichten der Nutzer</h2>
+      <p>Du darfst nur Musik einreichen, an der du die nötigen Rechte hast oder die du im Auftrag der Rechteinhaber einreichst. Künstlich erzeugte Streams, Bot-Traffic und Mehrfachkonten sind untersagt und führen zur Sperrung.</p>
+      <h2>6. Haftung</h2>
+      <p>Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie nach dem Produkthaftungsgesetz, im Übrigen nur bei Verletzung wesentlicher Vertragspflichten und begrenzt auf den vorhersehbaren, vertragstypischen Schaden.</p>
+      <h2>7. Schlussbestimmungen</h2>
+      <p>Es gilt deutsches Recht unter Ausschluss des UN-Kaufrechts. Zwingende Verbraucherschutzvorschriften des Wohnsitzstaates bleiben unberührt.</p>
+    </Prose>
+  );
+}
