@@ -38,6 +38,7 @@ create table if not exists profiles (
   spotify_artist_url text,
   instagram text,
   role user_role not null default 'artist',
+  lang text not null default 'de' check (lang in ('de', 'en')),
   credits int not null default 0 check (credits >= 0),
   created_at timestamptz not null default now()
 );
@@ -200,32 +201,32 @@ declare
   v_i int;
   v_pl playlists%rowtype;
 begin
-  if v_user is null then raise exception 'Nicht angemeldet'; end if;
-  if v_count = 0 then raise exception 'Keine Playlist gewählt'; end if;
-  if v_count > 20 then raise exception 'Maximal 20 Playlists pro Einreichung'; end if;
+  if v_user is null then raise exception 'not_logged_in'; end if;
+  if v_count = 0 then raise exception 'no_playlist'; end if;
+  if v_count > 20 then raise exception 'too_many'; end if;
   select * into v_cfg from settings limit 1;
 
   -- Kosten berechnen + Playlists prüfen
   for v_i in 1..v_count loop
     select * into v_pl from playlists where id = p_playlist_ids[v_i];
     if not found or not v_pl.accepts_submissions then
-      raise exception 'Playlist nimmt keine Einreichungen an';
+      raise exception 'playlist_closed';
     end if;
     if p_tier = 'free' and not v_pl.allow_free then
-      raise exception 'Playlist "%" nimmt nur Premium-Einreichungen an', v_pl.name;
+      raise exception 'premium_only:%', v_pl.name;
     end if;
     if p_tier = 'premium' then v_cost := v_cost + v_pl.premium_cost; end if;
   end loop;
 
   if p_tier = 'free' and free_used_this_week(v_user) + v_count > v_cfg.free_per_week then
-    raise exception 'Wochenlimit für kostenlose Einreichungen erreicht (% pro Woche)', v_cfg.free_per_week;
+    raise exception 'free_limit:%', v_cfg.free_per_week;
   end if;
 
   if v_cost > 0 then
     update profiles set credits = credits - v_cost
       where id = v_user and credits >= v_cost
       returning credits into v_balance;
-    if not found then raise exception 'Nicht genug Credits'; end if;
+    if not found then raise exception 'no_credits'; end if;
     insert into credit_ledger (profile_id, delta, reason, ref)
       values (v_user, -v_cost, 'submission', p_track_id::text);
   end if;
@@ -245,7 +246,7 @@ begin
 
   return v_cost;
 exception when unique_violation then
-  raise exception 'Dieser Track wurde bereits bei einer der Playlists eingereicht';
+  raise exception 'duplicate';
 end $$;
 
 -- ---------- Entscheiden (Kurator) --------------------------------------
@@ -257,15 +258,15 @@ declare
   v_min int;
 begin
   select * into v_sub from submissions where id = p_id for update;
-  if not found then raise exception 'Einreichung nicht gefunden'; end if;
-  if not owns_playlist(v_sub.playlist_id) then raise exception 'Keine Berechtigung'; end if;
-  if v_sub.status <> 'pending' then raise exception 'Bereits entschieden'; end if;
-  if p_status not in ('accepted', 'declined') then raise exception 'Ungültiger Status'; end if;
+  if not found then raise exception 'not_found'; end if;
+  if not owns_playlist(v_sub.playlist_id) then raise exception 'no_permission'; end if;
+  if v_sub.status <> 'pending' then raise exception 'already_decided'; end if;
+  if p_status not in ('accepted', 'declined') then raise exception 'invalid_status'; end if;
 
   select min_feedback_chars into v_min from settings limit 1;
   if v_sub.tier = 'premium' and p_status = 'declined'
      and char_length(coalesce(trim(p_feedback), '')) < v_min then
-    raise exception 'Premium-Ablehnungen brauchen mindestens % Zeichen Feedback', v_min;
+    raise exception 'feedback_min:%', v_min;
   end if;
 
   update submissions
@@ -318,7 +319,7 @@ end $$;
 create or replace function admin_grant_credits(p_user uuid, p_amount int) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not is_admin() then raise exception 'Keine Berechtigung'; end if;
+  if not is_admin() then raise exception 'no_permission'; end if;
   update profiles set credits = greatest(credits + p_amount, 0) where id = p_user;
   insert into credit_ledger (profile_id, delta, reason, ref) values (p_user, p_amount, 'admin', auth.uid()::text);
 end $$;
@@ -328,9 +329,9 @@ create or replace function apply_as_curator(p_name text, p_bio text, p_website t
 language plpgsql security definer set search_path = public as $$
 declare v_id uuid; v_slug text;
 begin
-  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  if auth.uid() is null then raise exception 'not_logged_in'; end if;
   if exists (select 1 from curators where owner_id = auth.uid()) then
-    raise exception 'Du hast bereits ein Kuratorenprofil';
+    raise exception 'curator_exists';
   end if;
   v_slug := lower(regexp_replace(p_name, '[^a-zA-Z0-9]+', '-', 'g')) || '-' || substr(gen_random_uuid()::text, 1, 4);
   insert into curators (owner_id, name, slug, bio, website, approved)
@@ -341,7 +342,7 @@ end $$;
 create or replace function admin_approve_curator(p_curator uuid, p_approved boolean) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not is_admin() then raise exception 'Keine Berechtigung'; end if;
+  if not is_admin() then raise exception 'no_permission'; end if;
   update curators set approved = p_approved where id = p_curator;
   update profiles set role = 'curator'
    where id = (select owner_id from curators where id = p_curator) and role = 'artist' and p_approved;
@@ -376,7 +377,7 @@ drop policy if exists profiles_update_self on profiles;
 create policy profiles_update_self on profiles for update using (id = auth.uid());
 -- Nutzer dürfen nur harmlose Felder ändern (Credits/Rolle nie direkt)
 revoke update on profiles from authenticated, anon;
-grant update (display_name, artist_name, spotify_artist_url, instagram) on profiles to authenticated;
+grant update (display_name, artist_name, spotify_artist_url, instagram, lang) on profiles to authenticated;
 
 -- Kuratoren: freigeschaltete öffentlich, eigene immer
 drop policy if exists curators_read on curators;

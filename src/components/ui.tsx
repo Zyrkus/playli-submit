@@ -1,15 +1,15 @@
 import type { Status, Tier } from "@/lib/types";
+import { tf, type Dict } from "@/lib/i18n/dict";
 
-const STATUS: Record<Status, [string, string]> = {
-  pending: ["offen", "bg-warn/15 text-warn"],
-  accepted: ["angenommen", "bg-ok/15 text-ok"],
-  declined: ["abgelehnt", "bg-bad/15 text-bad"],
-  expired: ["abgelaufen", "bg-surface-2 text-muted"],
+const STATUS_CLS: Record<Status, string> = {
+  pending: "bg-warn/15 text-warn",
+  accepted: "bg-ok/15 text-ok",
+  declined: "bg-bad/15 text-bad",
+  expired: "bg-surface-2 text-muted",
 };
 
-export function StatusBadge({ status }: { status: Status }) {
-  const [label, cls] = STATUS[status];
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
+export function StatusBadge({ status, labels }: { status: Status; labels: Dict["status"] }) {
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLS[status]}`}>{labels[status]}</span>;
 }
 
 export function TierBadge({ tier }: { tier: Tier }) {
@@ -46,12 +46,12 @@ export function Sparkline({ values, width = 120, height = 32 }: { values: number
   );
 }
 
-export const dateDE = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–";
+export const dateFmt = (iso: string | null | undefined, locale = "de-DE") =>
+  iso ? new Date(iso).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" }) : "–";
 
-export function timeLeft(iso: string | null) {
+export function timeLeft(iso: string | null, t: Dict["time"]) {
   if (!iso) return "";
   const h = Math.round((new Date(iso).getTime() - Date.now()) / 36e5);
-  if (h <= 0) return "überfällig";
-  return h < 48 ? `noch ${h} h` : `noch ${Math.round(h / 24)} Tage`;
+  if (h <= 0) return t.overdue;
+  return h < 48 ? tf(t.hours, { n: h }) : tf(t.days, { n: Math.round(h / 24) });
 }

@@ -8,29 +8,32 @@ import { fetchTrack, resolveSpotifyInput } from "@/lib/spotify";
 import { matchScore } from "@/lib/match";
 import { ALL_TAGS } from "@/lib/config";
 import type { Track } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
+import { dbError } from "@/lib/i18n/dict";
 
 export type LookupResult =
   | { ok: true; track: Track; alreadySubmitted: string[]; needsArtist: boolean }
   | { ok: false; error: string };
 
 export async function lookupTrack(input: string): Promise<LookupResult> {
+  const { t } = await getT();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { ok: false, error: "Bitte zuerst anmelden." };
+  if (!auth.user) return { ok: false, error: t.submit.errLogin };
 
   const id = await resolveSpotifyInput(input, "track");
-  if (!id) return { ok: false, error: "Das ist kein Spotify-Track-Link. Tipp: In Spotify „Teilen → Link kopieren“." };
+  if (!id) return { ok: false, error: t.submit.errLink };
 
   const { data: existing } = await supabase.from("tracks").select("*").eq("spotify_id", id).maybeSingle<Track>();
   let track = existing;
   if (!track) {
     const info = await fetchTrack(id);
-    if (!info) return { ok: false, error: "Track bei Spotify nicht gefunden. Ist er schon veröffentlicht?" };
+    if (!info) return { ok: false, error: t.submit.errNotFound };
     const { source: _source, ...row } = info;
     void _source;
     const admin = createAdminClient();
     const { data, error } = await admin.from("tracks").upsert(row, { onConflict: "spotify_id" }).select("*").single<Track>();
-    if (error || !data) return { ok: false, error: "Track konnte nicht gespeichert werden." };
+    if (error || !data) return { ok: false, error: t.submit.errSave };
     track = data;
   }
 
@@ -58,14 +61,15 @@ const SubmitSchema = z.object({
 });
 
 export async function submitTrack(raw: z.input<typeof SubmitSchema>): Promise<{ error: string } | never> {
+  const { t } = await getT();
   const parsed = SubmitSchema.safeParse(raw);
-  if (!parsed.success) return { error: "Eingaben unvollständig." };
+  if (!parsed.success) return { error: t.submit.errInput };
   const input = parsed.data;
   const tags = input.tags.filter((t) => ALL_TAGS.includes(t));
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { error: "Bitte zuerst anmelden." };
+  if (!auth.user) return { error: t.submit.errLogin };
 
   // Artist-Name nachtragen, falls Spotify ihn nicht geliefert hat (oEmbed-Fallback)
   if (input.artistName?.trim()) {
@@ -88,6 +92,6 @@ export async function submitTrack(raw: z.input<typeof SubmitSchema>): Promise<{ 
     p_tags: tags,
     p_scores: input.playlistIds.map((id) => scoreById.get(id) ?? 0),
   });
-  if (error) return { error: error.message };
+  if (error) return { error: dbError(t, error.message) };
   redirect(`/dashboard?eingereicht=${input.playlistIds.length}`);
 }

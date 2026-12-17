@@ -40,8 +40,8 @@ export const TAG_GROUPS: { label: string; tags: string[] }[] = [
 ];
 export const ALL_TAGS = TAG_GROUPS.flatMap((g) => g.tags);
 
-export const euro = (cents: number) =>
-  new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(cents / 100);
+export const euro = (cents: number, locale = "de-DE") =>
+  new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
 
 /** Impressum-Angaben (§ 5 DDG). Leere Felder bitte ergänzen – sie werden bis dahin ausgeblendet. */
 export const IMPRESSUM = {

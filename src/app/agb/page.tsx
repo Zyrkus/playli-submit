@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Prose } from "@/components/Prose";
+import { GermanOnlyNote, Prose } from "@/components/Prose";
 import { IMPRESSUM as I } from "@/lib/config";
 
 export const metadata: Metadata = { title: "AGB" };
@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "AGB" };
 export default function AGB() {
   return (
     <Prose>
+      <GermanOnlyNote />
       <h1>Allgemeine Geschäftsbedingungen</h1>
       <h2>1. Anbieter und Leistung</h2>
       <p>Playli Submit ist ein Angebot der {I.firma}, {I.strasse}, {I.ort}. Artists und Labels können Musik bei Playlists des Playli-Netzwerks und freigeschalteter Kuratoren zur Prüfung einreichen.</p>

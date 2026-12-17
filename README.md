@@ -13,6 +13,7 @@ gebaut mit **Next.js 16 + Supabase + Stripe**, gehostet auf **Vercel** (kostenlo
 | **Kuratoren** | Warteschlange (Premium zuerst, nach Fälligkeit) mit Spotify-Player · Annehmen/Ablehnen mit Feedback-Vorlagen · Premium-Absage braucht Mindest-Feedback · E-Mail an Artist · Playlists verwalten (Tags, offen/zu, Free erlaubt, Credit-Preis) · Erinnerung bei bald fälligen Einreichungen |
 | **Marktplatz-ready** | Externe Kuratoren bewerben sich unter `/curator/apply`, Admin schaltet frei, danach eigene Playlists + Warteschlange |
 | **Admin** | Nutzer, Einreichungen, Monatsumsatz · Kuratoren freischalten · Credits gutschreiben · Regeln (Free-Limit, Antwortzeit, Feedback-Länge) |
+| **Sprachen** | Umschalter DE/EN im Header (Startsprache aus dem Browser, Wahl wird gespeichert) · E-Mails in der Sprache des Nutzers · weitere Sprache: Wörterbuch in `src/lib/i18n/dict.ts` ergänzen |
 | **Recht** | Impressum, Datenschutz, AGB (keine bezahlte Platzierung), Widerrufs-Hinweis beim Kauf |
 
 Die playli-engine bleibt getrennt: Angenommene Tracks fügst du wie gewohnt selbst hinzu, der tägliche Check erkennt sie dann automatisch.
@@ -99,5 +100,6 @@ src/app/api/stripe/webhook          Credit-Gutschrift
 src/app/api/cron/daily              Ablauf/Erstattung, Snapshots, Platzierungs-Check, Erinnerungen
 src/lib/spotify.ts                  API + oEmbed-Fallback
 src/lib/match.ts                    Genre-/Mood-Matching
+src/lib/i18n/dict.ts                Alle Texte auf Deutsch + Englisch
 ```
 Alle Geld-/Credit-Vorgänge laufen in Postgres-Funktionen in einer Transaktion. Nutzer können Credits, Rollen und Einreichungen nicht direkt ändern.

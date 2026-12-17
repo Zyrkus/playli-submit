@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Prose } from "@/components/Prose";
+import { GermanOnlyNote, Prose } from "@/components/Prose";
 import { IMPRESSUM as I } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Impressum" };
@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Impressum" };
 export default function Impressum() {
   return (
     <Prose>
+      <GermanOnlyNote />
       <h1>Impressum</h1>
       <p><strong>{I.firma}</strong><br />{I.zusatz}<br />{I.strasse}<br />{I.ort}<br />{I.land}</p>
       {I.geschaeftsfuehrer && <p>Vertreten durch den Geschäftsführer: {I.geschaeftsfuehrer}</p>}

@@ -1,36 +1,38 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/supabase/env";
+import { getT } from "@/lib/i18n/server";
+import { tf } from "@/lib/i18n/dict";
 import { Logo } from "./Logo";
+import { LangSwitch } from "./LangSwitch";
 
 export async function Header() {
+  const { lang, t } = await getT();
   const { profile } = supabaseConfigured ? await getSession() : { profile: null };
   const isCurator = profile && (profile.role === "curator" || profile.role === "admin");
+  const link = "rounded-full px-3 py-2 text-muted hover:text-ink";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4">
         <Link href="/" className="shrink-0 text-xl"><Logo className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" /></Link>
         <nav className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-sm [scrollbar-width:none]">
-          <Link href="/playlists" className="rounded-full px-3 py-2 text-muted hover:text-ink">Playlists</Link>
+          <Link href="/playlists" className={`${link} hidden sm:inline`}>{t.nav.playlists}</Link>
           {profile ? (
             <>
-              <Link href="/dashboard" className="rounded-full px-3 py-2 text-muted hover:text-ink">Dashboard</Link>
-              {isCurator && (
-                <Link href="/curator" className="rounded-full px-3 py-2 text-muted hover:text-ink">Kuratieren</Link>
-              )}
-              {profile.role === "admin" && (
-                <Link href="/admin" className="rounded-full px-3 py-2 text-muted hover:text-ink">Admin</Link>
-              )}
-              <Link href="/credits" className="chip hidden sm:inline-block">{profile.credits} Credits</Link>
-              <Link href="/submit" className="btn btn-primary ml-1 shrink-0 !px-4 !py-2">Einreichen</Link>
+              <Link href="/dashboard" className={link}>{t.nav.dashboard}</Link>
+              {isCurator && <Link href="/curator" className={link}>{t.nav.curate}</Link>}
+              {profile.role === "admin" && <Link href="/admin" className={link}>{t.nav.admin}</Link>}
+              <Link href="/credits" className="chip hidden sm:inline-block">{tf(t.nav.credits, { n: profile.credits })}</Link>
             </>
           ) : (
-            <>
-              <Link href="/login" className="rounded-full px-3 py-2 text-muted hover:text-ink">Login</Link>
-              <Link href="/submit" className="btn btn-primary ml-1 shrink-0 !px-4 !py-2"><span className="sm:hidden">Einreichen</span><span className="hidden sm:inline">Song einreichen</span></Link>
-            </>
+            <Link href="/login" className={link}>{t.nav.login}</Link>
           )}
         </nav>
+        <LangSwitch lang={lang} label={t.nav.language} />
+        <Link href="/submit" className="btn btn-primary shrink-0 !px-4 !py-2">
+          <span className="sm:hidden">{t.nav.submitShort}</span>
+          <span className="hidden sm:inline">{t.nav.submitLong}</span>
+        </Link>
       </div>
     </header>
   );

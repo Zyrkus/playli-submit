@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { euro } from "@/lib/config";
-import { Stat, dateDE } from "@/components/ui";
+import { Stat, dateFmt as dateDE } from "@/components/ui";
 import { approveCurator, grantCredits, saveSettings } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };

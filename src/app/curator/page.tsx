@@ -3,11 +3,16 @@ import type { Metadata } from "next";
 import { requireCurator } from "@/lib/auth";
 import { isoFromNow } from "@/lib/format";
 import { Cover } from "@/components/PlaylistCard";
-import { Stat, StatusBadge, TierBadge, dateDE, timeLeft } from "@/components/ui";
+import { Stat, StatusBadge, TierBadge, dateFmt, timeLeft } from "@/components/ui";
+import { getT } from "@/lib/i18n/server";
+import { LOCALE, tf } from "@/lib/i18n/dict";
 import type { Status, Tier } from "@/lib/types";
 import { DecisionForm } from "./DecisionForm";
 
-export const metadata: Metadata = { title: "Kuratieren" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.meta.curator };
+}
 
 type Row = {
   id: string; tier: Tier; status: Status; pitch: string | null; tags: string[]; match_score: number | null;
@@ -22,6 +27,8 @@ const SELECT =
 
 export default async function CuratorPage({ searchParams }: PageProps<"/curator">) {
   const sp = await searchParams;
+  const { lang, t } = await getT();
+  const c = t.cur;
   const view = sp.ansicht === "erledigt" ? "done" : "queue";
   const playlistFilter = typeof sp.playlist === "string" ? sp.playlist : null;
   const { supabase, curators } = await requireCurator();
@@ -57,23 +64,23 @@ export default async function CuratorPage({ searchParams }: PageProps<"/curator"
     <div className="py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black">Kuratieren</h1>
+          <h1 className="text-3xl font-black">{c.title}</h1>
           <p className="mt-1 text-muted">{curators.map((c) => c.name).join(", ")}</p>
         </div>
-        <Link href="/curator/playlists" className="btn btn-ghost">Playlists verwalten</Link>
+        <Link href="/curator/playlists" className="btn btn-ghost">{c.manage}</Link>
       </div>
 
       <div className="mt-8 grid grid-cols-3 gap-4">
-        <Stat label="Premium offen" value={openPremium ?? 0} />
-        <Stat label="Free offen" value={openFree ?? 0} />
-        <Stat label="Fällig < 12 h" value={<span className={(overdue ?? 0) > 0 ? "text-warn" : ""}>{overdue ?? 0}</span>} />
+        <Stat label={c.openPremium} value={openPremium ?? 0} />
+        <Stat label={c.openFree} value={openFree ?? 0} />
+        <Stat label={c.dueSoon} value={<span className={(overdue ?? 0) > 0 ? "text-warn" : ""}>{overdue ?? 0}</span>} />
       </div>
 
       <div className="mt-8 flex flex-wrap items-center gap-2">
-        <Link href={link({ ansicht: null })} className="chip" data-on={view === "queue"}>Warteschlange</Link>
-        <Link href={link({ ansicht: "erledigt" })} className="chip" data-on={view === "done"}>Erledigt</Link>
+        <Link href={link({ ansicht: null })} className="chip" data-on={view === "queue"}>{c.queue}</Link>
+        <Link href={link({ ansicht: "erledigt" })} className="chip" data-on={view === "done"}>{c.done}</Link>
         <span className="mx-2 h-5 w-px bg-line" />
-        <Link href={link({ playlist: null })} className="chip" data-on={!playlistFilter}>Alle Listen</Link>
+        <Link href={link({ playlist: null })} className="chip" data-on={!playlistFilter}>{c.all}</Link>
         {(playlists ?? []).map((p) => (
           <Link key={p.id} href={link({ playlist: p.id })} className="chip" data-on={playlistFilter === p.id}>{p.name.split(" – ")[0]}</Link>
         ))}
@@ -81,7 +88,7 @@ export default async function CuratorPage({ searchParams }: PageProps<"/curator"
 
       <div className="mt-6 space-y-4">
         {(rows ?? []).length === 0 && (
-          <div className="card p-10 text-center text-muted">{view === "queue" ? "Alles abgearbeitet 🎧" : "Noch keine Entscheidungen."}</div>
+          <div className="card p-10 text-center text-muted">{view === "queue" ? c.emptyQueue : c.emptyDone}</div>
         )}
         {(rows ?? []).map((r) => (
           <article key={r.id} className="card p-5">
@@ -90,17 +97,17 @@ export default async function CuratorPage({ searchParams }: PageProps<"/curator"
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <TierBadge tier={r.tier} />
-                  {view === "done" && <StatusBadge status={r.status} />}
-                  {r.status === "pending" && r.tier === "premium" && <span className="text-xs text-warn">{timeLeft(r.due_at)}</span>}
+                  {view === "done" && <StatusBadge status={r.status} labels={t.status} />}
+                  {r.status === "pending" && r.tier === "premium" && <span className="text-xs text-warn">{timeLeft(r.due_at, t.time)}</span>}
                   <span className="text-xs text-muted">→ {r.playlists?.name}</span>
-                  {r.match_score != null && <span className="text-xs text-muted">Match {r.match_score}%</span>}
+                  {r.match_score != null && <span className="text-xs text-muted">{tf(t.dash.match, { n: r.match_score })}</span>}
                 </div>
                 <div className="mt-1 font-semibold">{r.tracks?.title}</div>
                 <div className="text-sm text-muted">
                   {r.tracks?.artist_names.join(", ") || r.artist?.artist_name}
                   {r.artist?.instagram && <> · {r.artist.instagram}</>}
-                  {r.tracks?.release_date && <> · VÖ {r.tracks.release_date}</>}
-                  {" · eingereicht "}{dateDE(r.created_at)}
+                  {r.tracks?.release_date && <> · {tf(c.release, { date: r.tracks.release_date })}</>}
+                  {" · "}{tf(c.submittedOn, { date: dateFmt(r.created_at, LOCALE[lang]) })}
                 </div>
               </div>
             </div>
@@ -120,13 +127,13 @@ export default async function CuratorPage({ searchParams }: PageProps<"/curator"
             )}
             {r.pitch && <p className="mt-3 whitespace-pre-line rounded-lg bg-surface-2 p-3 text-sm">{r.pitch}</p>}
             {r.status === "pending" ? (
-              <DecisionForm id={r.id} premium={r.tier === "premium"} minChars={minChars} />
+              <DecisionForm id={r.id} premium={r.tier === "premium"} minChars={minChars} t={c} />
             ) : (
-              r.feedback && <p className="mt-3 text-sm text-muted">Feedback: „{r.feedback}“</p>
+              r.feedback && <p className="mt-3 text-sm text-muted">{tf(c.feedback, { text: r.feedback })}</p>
             )}
             {r.status === "accepted" && r.tracks && (
               <a href={`https://open.spotify.com/track/${r.tracks.spotify_id}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm underline">
-                Track in Spotify öffnen (zum Hinzufügen)
+                {c.openTrack}
               </a>
             )}
           </article>

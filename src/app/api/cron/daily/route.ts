@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchPlaylist, fetchPlaylistTrackIds, spotifyApiConfigured } from "@/lib/spotify";
 import { sendMail } from "@/lib/email";
 import { SITE } from "@/lib/config";
+import { DICTS } from "@/lib/i18n/dict";
 
 export const maxDuration = 300;
 
@@ -89,12 +90,16 @@ export async function GET(req: NextRequest) {
     if (o) perOwner.set(o, (perOwner.get(o) ?? 0) + 1);
   }
   if (perOwner.size) {
-    const { data: owners } = await db.from("profiles").select("id, email").in("id", [...perOwner.keys()]);
+    const { data: owners } = await db.from("profiles").select("id, email, lang").in("id", [...perOwner.keys()]);
     for (const o of owners ?? []) {
+      const en = o.lang === "en";
+      const n = perOwner.get(o.id);
       await sendMail(
         o.email,
-        `⏰ ${perOwner.get(o.id)} Premium-Einreichung(en) bald fällig`,
-        `<p>Bitte bis morgen entscheiden, sonst werden die Credits automatisch erstattet.</p><p><a href="${SITE.url}/curator">Zur Warteschlange</a></p>`,
+        en ? `⏰ ${n} Premium submission(s) due soon` : `⏰ ${n} Premium-Einreichung(en) bald fällig`,
+        en
+          ? `<p>Please decide by tomorrow, otherwise the credits are refunded automatically.</p><p><a href="${SITE.url}/curator">${DICTS.en.cur.queue}</a></p>`
+          : `<p>Bitte bis morgen entscheiden, sonst werden die Credits automatisch erstattet.</p><p><a href="${SITE.url}/curator">${DICTS.de.cur.queue}</a></p>`,
       ).catch(() => false);
     }
   }

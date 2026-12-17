@@ -10,6 +10,7 @@ export interface Profile {
   spotify_artist_url: string | null;
   instagram: string | null;
   role: Role;
+  lang: "de" | "en";
   credits: number;
   created_at: string;
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Prose } from "@/components/Prose";
+import { GermanOnlyNote, Prose } from "@/components/Prose";
 import { IMPRESSUM as I } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Datenschutz" };
@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Datenschutz" };
 export default function Datenschutz() {
   return (
     <Prose>
+      <GermanOnlyNote />
       <h1>Datenschutzerklärung</h1>
       <h2>1. Verantwortlicher</h2>
       <p>{I.firma}, {I.strasse}, {I.ort}{I.email && <>, <a href={`mailto:${I.email}`}>{I.email}</a></>}</p>

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fetchPlaylist, resolveSpotifyInput } from "@/lib/spotify";
+import { getT } from "@/lib/i18n/server";
+import { tf } from "@/lib/i18n/dict";
 
 export type PlState = { error?: string; ok?: string };
 
@@ -10,11 +12,12 @@ const parseTags = (raw: string) =>
   [...new Set(raw.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 12);
 
 export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> {
+  const { t } = await getT();
   const curatorId = String(form.get("curator_id"));
   const id = await resolveSpotifyInput(String(form.get("link") ?? ""), "playlist");
-  if (!id) return { error: "Kein gültiger Spotify-Playlist-Link." };
+  if (!id) return { error: t.cur.errLink };
   const info = await fetchPlaylist(id);
-  if (!info) return { error: "Playlist nicht gefunden oder privat." };
+  if (!info) return { error: t.cur.errNotFound };
   const supabase = await createClient();
   const { error } = await supabase.from("playlists").insert({
     curator_id: curatorId,
@@ -25,9 +28,9 @@ export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> 
     followers: info.followers,
     tags: parseTags(String(form.get("tags") ?? "")),
   });
-  if (error) return { error: error.code === "23505" ? "Diese Playlist ist schon eingetragen." : error.message };
+  if (error) return { error: error.code === "23505" ? t.cur.errExists : t.errors.unknown };
   revalidatePath("/curator/playlists");
-  return { ok: `„${info.name}“ hinzugefügt.` };
+  return { ok: tf(t.cur.added, { name: info.name }) };
 }
 
 export async function updatePlaylist(form: FormData) {

@@ -3,10 +3,15 @@ import { requireUser } from "@/lib/auth";
 import { getPublicPlaylists } from "@/lib/data";
 import { isoFromNow } from "@/lib/format";
 import { SubmitWizard } from "./SubmitWizard";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Song einreichen" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.meta.submit };
+}
 
 export default async function SubmitPage() {
+  const { t } = await getT();
   const { supabase, profile } = await requireUser("/submit");
   const playlists = await getPublicPlaylists();
   const weekAgo = isoFromNow(-7 * 24);
@@ -19,14 +24,15 @@ export default async function SubmitPage() {
 
   return (
     <div className="mx-auto max-w-3xl py-12">
-      <h1 className="text-3xl font-black">Song einreichen</h1>
-      <p className="mt-2 text-muted">In vier Schritten zu den passenden Playlists.</p>
+      <h1 className="text-3xl font-black">{t.submit.title}</h1>
+      <p className="mt-2 text-muted">{t.submit.lead}</p>
       <SubmitWizard
         playlists={playlists}
         credits={profile.credits}
         freeLeft={freeLeft}
         responseHours={settings?.premium_response_hours ?? 48}
         defaultArtist={profile.artist_name ?? ""}
+        t={t.submit}
       />
     </div>
   );
