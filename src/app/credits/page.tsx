@@ -45,7 +45,7 @@ export default async function CreditsPage({ searchParams }: PageProps<"/credits"
             {CREDIT_PACKS.map((p) => (
               <label key={p.id} className="card relative cursor-pointer p-6 has-[:checked]:border-accent has-[:checked]:bg-accent/10">
                 {"highlight" in p && p.highlight && (
-                  <span className="absolute right-4 top-4 rounded-full bg-gradient-to-r from-accent to-accent-2 px-2 py-0.5 text-xs font-semibold text-white">{c.popular}</span>
+                  <span className="absolute right-4 top-4 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink">{c.popular}</span>
                 )}
                 <input type="radio" name="pack" value={p.id} defaultChecked={"highlight" in p && p.highlight} className="sr-only" />
                 <div className="label">{c.packs[p.id] ?? p.label}</div>
@@ -57,7 +57,7 @@ export default async function CreditsPage({ searchParams }: PageProps<"/credits"
             ))}
           </div>
           <label className="mt-6 flex items-start gap-3 text-sm text-muted">
-            <input type="checkbox" name="consent" required className="mt-1 size-4 accent-[#8b5cf6]" />
+            <input type="checkbox" name="consent" required className="mt-1 size-4 accent-[#23addc]" />
             <span>
               {c.consent} <Link href="/agb" className="underline">{c.terms}</Link>.
             </span>

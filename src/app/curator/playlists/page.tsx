@@ -46,8 +46,8 @@ export default async function CuratorPlaylists() {
             <form action={updatePlaylist} className="mt-4 grid gap-3 md:grid-cols-[1fr_auto_auto_auto_auto] md:items-center">
               <input type="hidden" name="id" value={p.id} />
               <input name="tags" defaultValue={p.tags.join(", ")} className="input text-sm" />
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="accepts_submissions" defaultChecked={p.accepts_submissions} className="accent-[#8b5cf6]" /> {c.open}</label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allow_free" defaultChecked={p.allow_free} className="accent-[#8b5cf6]" /> {c.free}</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="accepts_submissions" defaultChecked={p.accepts_submissions} className="accent-[#23addc]" /> {c.open}</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allow_free" defaultChecked={p.allow_free} className="accent-[#23addc]" /> {c.free}</label>
               <label className="flex items-center gap-2 text-sm">{c.credits} <input type="number" name="premium_cost" min={1} max={10} defaultValue={p.premium_cost} className="input !w-16 !py-1" /></label>
               <div className="flex items-center gap-2">
                 <input type="number" name="sort" defaultValue={p.sort} className="input !w-20 !py-1" title={c.order} />

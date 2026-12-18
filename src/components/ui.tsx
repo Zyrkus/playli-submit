@@ -14,7 +14,7 @@ export function StatusBadge({ status, labels }: { status: Status; labels: Dict["
 
 export function TierBadge({ tier }: { tier: Tier }) {
   return tier === "premium" ? (
-    <span className="rounded-full bg-gradient-to-r from-accent to-accent-2 px-2.5 py-0.5 text-xs font-semibold text-white">Premium</span>
+    <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">Premium</span>
   ) : (
     <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-muted">Free</span>
   );
@@ -41,7 +41,7 @@ export function Sparkline({ values, width = 120, height = 32 }: { values: number
     .join(" ");
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
-      <polyline points={pts} fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts} fill="none" stroke="#23addc" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }

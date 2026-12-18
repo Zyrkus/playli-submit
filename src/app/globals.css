@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0b0b10;
-  --color-surface: #14141c;
-  --color-surface-2: #1c1c27;
-  --color-line: #2a2a38;
-  --color-ink: #f4f4f7;
-  --color-muted: #9a9aae;
-  --color-accent: #8b5cf6;
-  --color-accent-2: #ff5c7a;
+  /* Playli-Blau aus dem offiziellen Icon */
+  --color-bg: #07111a;
+  --color-surface: #0d1b27;
+  --color-surface-2: #132433;
+  --color-line: #1f3547;
+  --color-ink: #f2f8fb;
+  --color-muted: #8ea6b8;
+  --color-accent: #23addc;
+  --color-accent-2: #8fe1f8;
+  --color-accent-ink: #04161f;
   --color-ok: #34d399;
   --color-warn: #fbbf24;
   --color-bad: #f87171;
@@ -29,7 +31,8 @@ body { background: var(--color-bg); color: var(--color-ink); font-family: var(--
 }
 .btn:active { transform: scale(.98); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn-primary { background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2)); color: white; }
+.btn-primary { background: var(--color-accent); color: var(--color-accent-ink); }
+.btn-primary:hover { background: #3cbde6; }
 .btn-ghost { background: var(--color-surface-2); color: var(--color-ink); border: 1px solid var(--color-line); }
 .btn-ghost:hover { background: var(--color-line); }
 .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 1rem; }

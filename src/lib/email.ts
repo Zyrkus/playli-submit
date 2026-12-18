@@ -50,5 +50,5 @@ export function decisionMail(m: Dict["mail"], opts: { track: string; playlist: s
   const head = tf(opts.accepted ? m.accepted : m.declined, { track: esc(opts.track), playlist: `<b>${esc(opts.playlist)}</b>` });
   return mailLayout(`<p style="font-size:16px">${head}</p>
     ${opts.feedback ? `<p style="padding:12px;background:#f4f4f5;border-radius:8px">${esc(opts.feedback)}</p>` : ""}
-    <p><a href="${SITE.url}/dashboard" style="display:inline-block;background:#8b5cf6;color:#fff;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:999px">${m.toDashboard}</a></p>`);
+    <p><a href="${SITE.url}/dashboard" style="display:inline-block;background:#23addc;color:#04161f;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:999px">${m.toDashboard}</a></p>`);
 }

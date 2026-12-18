@@ -172,7 +172,7 @@ export function SubmitWizard(props: {
                     key={p.id}
                     className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${on ? "border-accent bg-accent/10" : "border-line hover:bg-surface-2"}`}
                   >
-                    <input type="checkbox" checked={on} onChange={() => togglePlaylist(p.id)} className="size-4 accent-[#8b5cf6]" />
+                    <input type="checkbox" checked={on} onChange={() => togglePlaylist(p.id)} className="size-4 accent-[#23addc]" />
                     <Cover src={p.image_url} alt={p.name} size={44} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">{p.name}</div>
