@@ -18,6 +18,7 @@ export default function AGB() {
         <li>Credits werden über Stripe gekauft und nach Zahlungseingang gutgeschrieben. Sie verfallen nicht und sind nicht übertragbar oder auszahlbar.</li>
         <li>Wird eine Premium-Einreichung nicht innerhalb der garantierten Frist beantwortet, werden die dafür eingesetzten Credits automatisch erstattet.</li>
         <li>Kostenlose Einreichungen sind auf ein Wochenkontingent begrenzt und werden ohne Antwortgarantie bearbeitet.</li>
+        <li>Du kannst dein Konto jederzeit selbst löschen. Es wird sofort deaktiviert und nach 30 Tagen endgültig gelöscht; bis dahin kannst du es wiederherstellen. Mit der endgültigen Löschung verfallen nicht genutzte Credits. Dein Widerrufsrecht nach Ziffer 4 bleibt unberührt.</li>
       </ul>
       <h2>4. Widerrufsrecht</h2>
       <p>Verbraucher haben ein 14-tägiges Widerrufsrecht ab Kauf. Es erlischt für Credits, die mit ausdrücklicher Zustimmung bereits für Einreichungen eingesetzt wurden. Nicht genutzte Credits erstatten wir bei Widerruf innerhalb der Frist vollständig. Der Widerruf ist formlos per E-Mail möglich{I.email && <> an <a href={`mailto:${I.email}`}>{I.email}</a></>}.</p>
