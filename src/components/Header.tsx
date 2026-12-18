@@ -23,6 +23,12 @@ export async function Header() {
               {isCurator && <Link href="/curator" className={link}>{t.nav.curate}</Link>}
               {profile.role === "admin" && <Link href="/admin" className={link}>{t.nav.admin}</Link>}
               <Link href="/credits" className="chip hidden sm:inline-block">{tf(t.nav.credits, { n: profile.credits })}</Link>
+              <Link href="/account" title={t.nav.account} aria-label={t.nav.account} className={`${link} inline-flex items-center gap-1.5`}>
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
+                <span className="hidden lg:inline">{t.nav.account}</span>
+              </Link>
               <form action="/auth/signout" method="post" className="contents">
                 <button type="submit" title={t.nav.logout} aria-label={t.nav.logout} className={`${link} inline-flex items-center gap-1.5`}>
                   <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

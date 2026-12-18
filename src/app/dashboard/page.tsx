@@ -7,7 +7,6 @@ import { Sparkline, Stat, StatusBadge, TierBadge, dateFmt, timeLeft } from "@/co
 import { getT } from "@/lib/i18n/server";
 import { LOCALE, tf } from "@/lib/i18n/dict";
 import type { Status, Tier } from "@/lib/types";
-import { saveProfile } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -76,7 +75,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
         </div>
         <div className="flex gap-2">
           <Link href="/submit" className="btn btn-primary">{d.newSong}</Link>
-          <form action="/auth/signout" method="post"><button className="btn btn-ghost">{d.logout}</button></form>
+          <Link href="/account" className="btn btn-ghost">{t.nav.account}</Link>
         </div>
       </div>
 
@@ -145,13 +144,13 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
       </section>
 
       <section className="mt-12 grid gap-6 md:grid-cols-2">
-        <form action={saveProfile} className="card space-y-3 p-6">
+        <div className="card p-6">
           <h2 className="font-bold">{d.profile}</h2>
-          <input name="artist_name" defaultValue={profile.artist_name ?? ""} placeholder={d.artistPh} className="input" />
-          <input name="spotify_artist_url" defaultValue={profile.spotify_artist_url ?? ""} placeholder={d.spotifyPh} className="input" />
-          <input name="instagram" defaultValue={profile.instagram ?? ""} placeholder={d.instaPh} className="input" />
-          <button className="btn btn-ghost">{d.save}</button>
-        </form>
+          <p className="mt-2 text-sm text-muted">
+            {[profile.artist_name, profile.spotify_artist_url ? "Spotify ✓" : null, profile.instagram ? `@${profile.instagram.replace(/^@+/, "")}` : null].filter(Boolean).join(" · ") || "–"}
+          </p>
+          <Link href="/account" className="btn btn-ghost mt-4">{t.account.toAccount}</Link>
+        </div>
         <div className="card p-6">
           <h2 className="font-bold">{d.curateTitle}</h2>
           <p className="mt-2 text-sm text-muted">
