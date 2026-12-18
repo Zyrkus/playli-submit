@@ -7,12 +7,15 @@ import { TAG_GROUPS } from "@/lib/config";
 import { rankPlaylists } from "@/lib/match";
 import { Cover } from "@/components/PlaylistCard";
 import type { Playlist, Track } from "@/lib/types";
+
+type WizardPlaylist = Playlist & { curators?: { name: string; slug: string; is_playli: boolean } | null };
 import { tf, type Dict } from "@/lib/i18n/dict";
 
 const MAX_TAGS = 5;
 
 export function SubmitWizard(props: {
-  playlists: Playlist[];
+  playlists: WizardPlaylist[];
+  onlyCurator?: string | null;
   credits: number;
   freeLeft: number;
   responseHours: number;
@@ -163,6 +166,11 @@ export function SubmitWizard(props: {
           {/* 3 – Playlists */}
           <section className="card p-6">
             <p className="label">{t.step3}</p>
+            {props.onlyCurator && (
+              <p className="mt-2 text-sm">
+                {tf(t.onlyCurator, { name: props.onlyCurator })} · <Link href="/submit" className="text-accent hover:underline">{t.showAll}</Link>
+              </p>
+            )}
             {tags.length === 0 && <p className="mt-2 text-sm text-muted">{t.pickTags}</p>}
             <div className="mt-4 space-y-2">
               {ranked.map(({ playlist: p, score }) => {
@@ -176,7 +184,9 @@ export function SubmitWizard(props: {
                     <Cover src={p.image_url} alt={p.name} size={44} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">{p.name}</div>
-                      <div className="truncate text-xs text-muted">{p.tags.slice(0, 4).join(" · ")}</div>
+                      <div className="truncate text-xs text-muted">
+                        {p.curators && !p.curators.is_playli ? `${p.curators.name} · ` : ""}{p.tags.slice(0, 4).join(" · ")}
+                      </div>
                     </div>
                     {tags.length > 0 && (
                       <span className={`text-sm font-bold ${score >= 75 ? "text-ok" : score >= 50 ? "text-warn" : "text-muted"}`}>

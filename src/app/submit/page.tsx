@@ -10,10 +10,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.meta.submit };
 }
 
-export default async function SubmitPage() {
+export default async function SubmitPage({ searchParams }: PageProps<"/submit">) {
+  const sp = await searchParams;
   const { t } = await getT();
   const { supabase, profile } = await requireUser("/submit");
-  const playlists = await getPublicPlaylists();
+  const all = await getPublicPlaylists();
+  const focus = typeof sp.kurator === "string" ? all.filter((p) => p.curators?.slug === sp.kurator) : [];
+  const playlists = focus.length > 0 ? focus : all;
   const weekAgo = isoFromNow(-7 * 24);
   const [{ count }, { data: settings }] = await Promise.all([
     supabase.from("submissions").select("id", { count: "exact", head: true })
@@ -28,6 +31,7 @@ export default async function SubmitPage() {
       <p className="mt-2 text-muted">{t.submit.lead}</p>
       <SubmitWizard
         playlists={playlists}
+        onlyCurator={focus.length > 0 ? focus[0].curators?.name ?? null : null}
         credits={profile.credits}
         freeLeft={freeLeft}
         responseHours={settings?.premium_response_hours ?? 48}

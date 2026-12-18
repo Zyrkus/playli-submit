@@ -23,13 +23,16 @@ export async function POST(req: NextRequest) {
     const credits = Number(s.metadata?.credits ?? 0);
     if (!userId || !credits) return NextResponse.json({ error: "metadata" }, { status: 400 });
 
-    const { error } = await createAdminClient().rpc("add_credits", {
+    const db = createAdminClient();
+    const { error } = await db.rpc("add_credits", {
       p_user: userId,
       p_amount: credits,
       p_session: s.id,
       p_cents: s.amount_total ?? 0,
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    // Empfehlungsprovision für den werbenden Kurator (idempotent über die Session-ID)
+    await db.rpc("credit_referral", { p_user: userId, p_cents: s.amount_total ?? 0, p_ref: s.id });
   }
   return NextResponse.json({ ok: true });
 }

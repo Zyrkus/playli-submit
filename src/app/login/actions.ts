@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { attributeReferral } from "@/lib/referral";
 import { createClient } from "@/lib/supabase/server";
 import { SITE } from "@/lib/config";
 import { getT } from "@/lib/i18n/server";
@@ -31,7 +32,8 @@ export async function verifyCode(_: LoginState, form: FormData): Promise<LoginSt
   const state: LoginState = { step: "code", email, next };
   if (!email || !/^\d{6,10}$/.test(token)) return { ...state, error: t.login.errCodeMissing };
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error) return { ...state, error: t.login.errCode };
+  if (data.user) await attributeReferral(data.user.id);
   redirect(next);
 }

@@ -52,3 +52,10 @@ export function decisionMail(m: Dict["mail"], opts: { track: string; playlist: s
     ${opts.feedback ? `<p style="padding:12px;background:#f4f4f5;border-radius:8px">${esc(opts.feedback)}</p>` : ""}
     <p><a href="${SITE.url}/dashboard" style="display:inline-block;background:#23addc;color:#04161f;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:999px">${m.toDashboard}</a></p>`);
 }
+
+/** Interne Benachrichtigung an Playli (ADMIN_EMAIL, sonst info@zyrkus.com). */
+export async function notifyAdmin(subject: string, innerHtml: string) {
+  return sendMail(process.env.ADMIN_EMAIL ?? "info@zyrkus.com", `[Playli Submit] ${subject}`, mailLayout(innerHtml));
+}
+
+export { esc as escapeHtml };

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { fmt, isoFromNow } from "@/lib/format";
 import { Cover } from "@/components/PlaylistCard";
+import { RateFeedback } from "./RateFeedback";
 import { Sparkline, Stat, StatusBadge, TierBadge, dateFmt, timeLeft } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 import { LOCALE, tf } from "@/lib/i18n/dict";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Row = {
-  id: string; status: Status; tier: Tier; feedback: string | null; created_at: string; due_at: string | null;
+  id: string; status: Status; tier: Tier; feedback: string | null; artist_rating: number | null; created_at: string; due_at: string | null;
   match_score: number | null; playlist_id: string;
   tracks: { title: string; artist_names: string[]; image_url: string | null; spotify_id: string } | null;
   playlists: { name: string; spotify_id: string; followers: number | null } | null;
@@ -36,7 +37,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   const [{ data: subs }, { data: placements }] = await Promise.all([
     supabase
       .from("submissions")
-      .select("id, status, tier, feedback, created_at, due_at, match_score, playlist_id, tracks(title, artist_names, image_url, spotify_id), playlists(name, spotify_id, followers)")
+      .select("id, status, tier, feedback, artist_rating, created_at, due_at, match_score, playlist_id, tracks(title, artist_names, image_url, spotify_id), playlists(name, spotify_id, followers)")
       .eq("artist_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(200)
@@ -136,6 +137,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
                     {r.match_score != null && <span>{tf(d.match, { n: r.match_score })}</span>}
                   </div>
                   {r.feedback && <p className="mt-2 rounded-lg bg-surface-2 p-3 text-sm">„{r.feedback}“</p>}
+                  {r.feedback && (r.status === "accepted" || r.status === "declined") && (
+                    <RateFeedback id={r.id} rating={r.artist_rating} t={{ q: d.rateQ, up: d.rateUp, down: d.rateDown, thanks: d.rateThanks }} />
+                  )}
                 </div>
               </div>
             ))}

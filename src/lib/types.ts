@@ -29,6 +29,7 @@ export interface Playlist {
   allow_free: boolean;
   premium_cost: number;
   sort: number;
+  approved?: boolean;
 }
 
 export interface Track {

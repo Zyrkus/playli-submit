@@ -24,9 +24,18 @@ export default function AGB() {
       <p>Verbraucher haben ein 14-tägiges Widerrufsrecht ab Kauf. Es erlischt für Credits, die mit ausdrücklicher Zustimmung bereits für Einreichungen eingesetzt wurden. Nicht genutzte Credits erstatten wir bei Widerruf innerhalb der Frist vollständig. Der Widerruf ist formlos per E-Mail möglich{I.email && <> an <a href={`mailto:${I.email}`}>{I.email}</a></>}.</p>
       <h2>5. Pflichten der Nutzer</h2>
       <p>Du darfst nur Musik einreichen, an der du die nötigen Rechte hast oder die du im Auftrag der Rechteinhaber einreichst. Künstlich erzeugte Streams, Bot-Traffic und Mehrfachkonten sind untersagt und führen zur Sperrung.</p>
-      <h2>6. Haftung</h2>
+      <h2>6. Kuratoren</h2>
+      <ul>
+        <li>Externe Kuratoren werden nach Bewerbung von uns freigeschaltet. Jede neue Playlist prüfen wir vor der Veröffentlichung. Wir können Kuratoren und Playlists jederzeit sperren, insbesondere bei Verdacht auf Bot-Follower oder künstliche Streams.</li>
+        <li>Kuratoren erhalten für jede fristgerecht beantwortete Premium-Einreichung einen Anteil am Credit-Wert – bei Annahme und bei Ablehnung mit Feedback gleichermaßen. Die Vergütung gilt ausschließlich dem Anhören und der Bewertung, nicht einer Platzierung. Kuratoren dürfen für die Aufnahme in eine Playlist keine Zahlungen verlangen oder annehmen.</li>
+        <li>Die aktuellen Anteile, die Auszahlungsgrenze und die Empfehlungsprovision stehen auf der Seite „Für Kuratoren“. Änderungen gelten für künftige Reviews und werden vorab angekündigt.</li>
+        <li>Empfehlungsprovision: Für Artists, die sich über den persönlichen Link eines Kurators neu registrieren, erhält dieser für den angegebenen Zeitraum einen Anteil an deren Credit-Käufen. Eigenkäufe und Mehrfachkonten sind ausgeschlossen.</li>
+        <li>Auszahlungen erfolgen auf Anfrage per PayPal oder Banküberweisung, in der Regel innerhalb von 7 Tagen. Wir erstellen dafür eine Gutschrift. Kuratoren sind für die Versteuerung ihrer Einnahmen selbst verantwortlich.</li>
+        <li>Bei Verstößen (z. B. Platzierung gegen Bezahlung, Bot-Traffic, unzureichendes Feedback) können wir Guthaben aus betroffenen Reviews einbehalten.</li>
+      </ul>
+      <h2>7. Haftung</h2>
       <p>Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie nach dem Produkthaftungsgesetz, im Übrigen nur bei Verletzung wesentlicher Vertragspflichten und begrenzt auf den vorhersehbaren, vertragstypischen Schaden.</p>
-      <h2>7. Schlussbestimmungen</h2>
+      <h2>8. Schlussbestimmungen</h2>
       <p>Es gilt deutsches Recht unter Ausschluss des UN-Kaufrechts. Zwingende Verbraucherschutzvorschriften des Wohnsitzstaates bleiben unberührt.</p>
     </Prose>
   );

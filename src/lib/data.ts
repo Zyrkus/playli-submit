@@ -4,7 +4,7 @@ import { supabaseConfigured } from "@/lib/supabase/env";
 import type { Playlist } from "@/lib/types";
 
 export type PublicPlaylist = Playlist & {
-  curators: { name: string; is_playli: boolean } | null;
+  curators: { name: string; slug: string; is_playli: boolean } | null;
   /** Songs laut letztem Spotify-Abgleich. */
   track_count: number | null;
 };
@@ -14,8 +14,9 @@ export async function getPublicPlaylists(): Promise<PublicPlaylist[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("playlists")
-    .select("*, curators!inner(name, is_playli, approved)")
+    .select("*, curators!inner(name, slug, is_playli, approved)")
     .eq("accepts_submissions", true)
+    .eq("approved", true)
     .eq("curators.approved", true)
     .order("sort");
   const playlists = (data ?? []) as Omit<PublicPlaylist, "track_count">[];

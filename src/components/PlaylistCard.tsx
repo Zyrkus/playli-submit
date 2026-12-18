@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { fmt } from "@/lib/format";
 import { tf, type Dict } from "@/lib/i18n/dict";
 import type { Playlist } from "@/lib/types";
@@ -11,7 +12,7 @@ export function Cover({ src, alt, size = 64 }: { src: string | null; alt: string
   );
 }
 
-export function PlaylistCard({ p, t, locale, extra }: { p: Playlist & { track_count?: number | null }; t: Dict["playlists"]; locale: string; extra?: React.ReactNode }) {
+export function PlaylistCard({ p, t, locale, extra }: { p: Playlist & { track_count?: number | null; curators?: { name: string; slug: string; is_playli: boolean } | null }; t: Dict["playlists"]; locale: string; extra?: React.ReactNode }) {
   const size = p.followers != null
     ? tf(t.followers, { n: fmt(p.followers, locale) })
     : p.track_count != null ? tf(t.songs, { n: fmt(p.track_count, locale) }) : null;
@@ -22,6 +23,9 @@ export function PlaylistCard({ p, t, locale, extra }: { p: Playlist & { track_co
         <a href={`https://open.spotify.com/playlist/${p.spotify_id}`} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold hover:underline">
           {p.name}
         </a>
+        {p.curators && !p.curators.is_playli && (
+          <Link href={`/c/${p.curators.slug}`} className="text-xs text-accent hover:underline">{tf(t.by, { name: p.curators.name })}</Link>
+        )}
         <div className="mt-0.5 text-sm text-muted">
           {size && `${size} · `}{tf(p.premium_cost > 1 ? t.creditsN : t.credit, { n: p.premium_cost })}
           {!p.allow_free && ` · ${t.premiumOnly}`}

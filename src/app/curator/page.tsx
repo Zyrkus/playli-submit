@@ -67,7 +67,10 @@ export default async function CuratorPage({ searchParams }: PageProps<"/curator"
           <h1 className="text-3xl font-black">{c.title}</h1>
           <p className="mt-1 text-muted">{curators.map((c) => c.name).join(", ")}</p>
         </div>
-        <Link href="/curator/playlists" className="btn btn-ghost">{c.manage}</Link>
+        <div className="flex flex-wrap gap-2">
+          {curators.some((x) => !x.is_playli) && <Link href="/curator/earnings" className="btn btn-ghost">{c.earnings}</Link>}
+          <Link href="/curator/playlists" className="btn btn-ghost">{c.manage}</Link>
+        </div>
       </div>
 
       <div className="mt-8 grid grid-cols-3 gap-4">

@@ -11,7 +11,7 @@ export async function Footer() {
         <span className="ml-auto flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/playlists" className="hover:text-ink sm:hidden">{t.nav.playlists}</Link>
           <Link href="/faq" className="hover:text-ink">{t.footer.faq}</Link>
-          <Link href="/curator/apply" className="hover:text-ink">{t.footer.becomeCurator}</Link>
+          <Link href="/kuratoren" className="hover:text-ink">{t.footer.becomeCurator}</Link>
           <a href={SITE.spotifyProfile} className="hover:text-ink" target="_blank" rel="noreferrer">{t.footer.onSpotify}</a>
           <Link href="/impressum" className="hover:text-ink">{t.footer.imprint}</Link>
           <Link href="/datenschutz" className="hover:text-ink">{t.footer.privacy}</Link>

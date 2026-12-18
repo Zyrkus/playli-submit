@@ -1,5 +1,7 @@
 "use server";
 
+import { notifyAdmin, escapeHtml } from "@/lib/email";
+import { SITE } from "@/lib/config";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fetchPlaylist, resolveSpotifyInput } from "@/lib/spotify";
@@ -29,8 +31,16 @@ export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> 
     tags: parseTags(String(form.get("tags") ?? "")),
   });
   if (error) return { error: error.code === "23505" ? t.cur.errExists : t.errors.unknown };
+  const { data: cur } = await supabase.from("curators").select("name, is_playli").eq("id", curatorId).single();
+  if (cur && !cur.is_playli) {
+    await notifyAdmin(
+      "Neue Playlist zur Prüfung",
+      `<p><b>${escapeHtml(cur.name)}</b> hat <a href="https://open.spotify.com/playlist/${id}">${escapeHtml(info.name)}</a> eingetragen.</p>
+       <p><a href="${SITE.url}/admin">Im Admin-Bereich prüfen und freigeben</a></p>`,
+    ).catch(() => false);
+  }
   revalidatePath("/curator/playlists");
-  return { ok: tf(t.cur.added, { name: info.name }) };
+  return { ok: tf(cur && !cur.is_playli ? t.cur.addedReview : t.cur.added, { name: info.name }) };
 }
 
 export async function updatePlaylist(form: FormData) {

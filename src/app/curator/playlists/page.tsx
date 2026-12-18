@@ -39,6 +39,7 @@ export default async function CuratorPlaylists() {
               <Cover src={p.image_url} alt={p.name} size={56} />
               <div className="min-w-0 flex-1">
                 <a href={`https://open.spotify.com/playlist/${p.spotify_id}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline">{p.name}</a>
+                {p.approved === false && <span className="ml-2 rounded-full bg-warn/15 px-2 py-0.5 text-xs text-warn">{c.awaitingReview}</span>}
                 <div className="text-sm text-muted">{tf(t.playlists.followers, { n: fmt(p.followers, LOCALE[lang]) })}</div>
               </div>
               <form action={refreshPlaylist}><input type="hidden" name="id" value={p.id} /><button className="text-sm text-muted hover:text-ink">{c.refresh}</button></form>

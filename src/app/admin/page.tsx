@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { euro } from "@/lib/config";
 import { Stat, dateFmt as dateDE } from "@/components/ui";
-import { approveCurator, grantCredits, saveSettings, syncAllPlaylists } from "./actions";
+import { approveCurator, approvePlaylist, decidePayout, grantCredits, saveSettings, syncAllPlaylists } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -20,6 +20,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     supabase.from("profiles").select("email, artist_name, credits, created_at").order("created_at", { ascending: false }).limit(10),
   ]);
   const revenue = (sales ?? []).reduce((s, r) => s + (r.amount_cents ?? 0), 0);
+  const [{ data: payouts }, { data: pendingPlaylists }] = await Promise.all([
+    supabase.from("payout_requests").select("id, amount_cents, details, created_at, curators(name)").eq("status", "requested").order("created_at")
+      .returns<{ id: string; amount_cents: number; details: string; created_at: string; curators: { name: string } | null }[]>(),
+    supabase.from("playlists").select("id, name, spotify_id, image_url, tags, premium_cost, created_at, curators(name)").eq("approved", false).order("created_at")
+      .returns<{ id: string; name: string; spotify_id: string; image_url: string | null; tags: string[]; premium_cost: number; created_at: string; curators: { name: string } | null }[]>(),
+  ]);
 
   return (
     <div className="py-12">
@@ -39,6 +45,57 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <Stat label="Einreichungen" value={subs ?? 0} />
         <Stat label="Umsatz Monat" value={euro(revenue)} hint="brutto, laut Stripe-Webhook" />
       </div>
+
+
+      {(payouts ?? []).length > 0 && (
+        <section id="auszahlungen" className="mt-12 scroll-mt-24">
+          <h2 className="text-xl font-bold">Offene Auszahlungen</h2>
+          <p className="mt-1 text-sm text-muted">Überweisen (PayPal/Bank), dann als bezahlt markieren. Ablehnen bucht das Geld ins Guthaben zurück.</p>
+          <div className="mt-4 space-y-3">
+            {(payouts ?? []).map((p) => (
+              <div key={p.id} className="card flex flex-wrap items-center gap-4 p-4">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold">{p.curators?.name} · {euro(p.amount_cents)}</div>
+                  <div className="font-mono text-sm text-muted">{p.details}</div>
+                  <div className="text-xs text-muted">angefordert {dateDE(p.created_at)}</div>
+                </div>
+                <form action={decidePayout} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <input name="note" placeholder="Notiz (optional)" className="input !w-48 !py-1.5" />
+                  <button name="paid" value="1" className="btn btn-primary !py-1.5">Bezahlt</button>
+                  <button name="paid" value="0" className="btn btn-ghost !py-1.5">Ablehnen</button>
+                </form>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(pendingPlaylists ?? []).length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-xl font-bold">Neue Playlists prüfen</h2>
+          <p className="mt-1 text-sm text-muted">Vor der Freigabe auf echte Hörer prüfen (z. B. Follower-Verlauf, Streams pro Hörer, Bot-Check).</p>
+          <div className="mt-4 space-y-3">
+            {(pendingPlaylists ?? []).map((p) => (
+              <div key={p.id} className="card flex flex-wrap items-center gap-4 p-4">
+                {p.image_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.image_url} alt="" className="size-14 rounded-lg object-cover" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <a href={`https://open.spotify.com/playlist/${p.spotify_id}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline">{p.name}</a>
+                  <div className="text-sm text-muted">{p.curators?.name} · {p.premium_cost} Credit(s) · {p.tags.join(", ")}</div>
+                </div>
+                <form action={approvePlaylist} className="flex gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <button name="approve" value="1" className="btn btn-primary !py-1.5">Freigeben</button>
+                  <button name="approve" value="0" className="btn btn-ghost !py-1.5">Ablehnen</button>
+                </form>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="text-xl font-bold">Kuratoren</h2>
@@ -77,6 +134,21 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <input name="premium_response_hours" type="number" defaultValue={settings?.premium_response_hours} className="input mt-1" /></label>
           <label className="block text-sm">Mindestlänge Feedback bei Premium-Absage
             <input name="min_feedback_chars" type="number" defaultValue={settings?.min_feedback_chars} className="input mt-1" /></label>
+          <h3 className="pt-3 font-semibold">Kuratoren-Verdienst</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm">Anteil Kurator (%)
+              <input name="curator_share_pct" type="number" defaultValue={settings?.curator_share_pct} className="input mt-1" /></label>
+            <label className="block text-sm">Anteil Top-Kurator (%)
+              <input name="top_curator_share_pct" type="number" defaultValue={settings?.top_curator_share_pct} className="input mt-1" /></label>
+            <label className="block text-sm">Wert pro Credit (Cent)
+              <input name="credit_value_cents" type="number" defaultValue={settings?.credit_value_cents} className="input mt-1" /></label>
+            <label className="block text-sm">Auszahlung ab (Cent)
+              <input name="payout_min_cents" type="number" defaultValue={settings?.payout_min_cents} className="input mt-1" /></label>
+            <label className="block text-sm">Empfehlungsprovision (%)
+              <input name="referral_pct" type="number" defaultValue={settings?.referral_pct} className="input mt-1" /></label>
+            <label className="block text-sm">Empfehlung gilt (Monate)
+              <input name="referral_months" type="number" defaultValue={settings?.referral_months} className="input mt-1" /></label>
+          </div>
           <button className="btn btn-ghost">Speichern</button>
         </form>
       </section>
