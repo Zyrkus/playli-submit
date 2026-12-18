@@ -12,6 +12,7 @@ export interface Profile {
   role: Role;
   lang: "de" | "en";
   credits: number;
+  deletion_requested_at: string | null;
   created_at: string;
 }
 

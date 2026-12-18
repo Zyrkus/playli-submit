@@ -4,9 +4,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { mailLayout, sendMail } from "@/lib/email";
 import { SITE } from "@/lib/config";
-import { LANGS, type Lang } from "@/lib/i18n/dict";
+import { LANGS, tf, type Lang } from "@/lib/i18n/dict";
+import { longDate } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 
 async function currentUser() {
@@ -77,22 +78,29 @@ export async function changeEmail(form: FormData) {
 
 export async function deleteAccount(form: FormData) {
   const { supabase, user } = await currentUser();
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const word = String(form.get("confirm") ?? "").trim().toUpperCase();
   if (word !== t.account.deleteWord) redirect("/account?fehler=wort#loeschen");
 
-  const admin = createAdminClient();
-  const [{ data: profile }, { count: owned }] = await Promise.all([
-    admin.from("profiles").select("role").eq("id", user.id).single(),
-    admin.from("curators").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
-  ]);
-  if (profile?.role === "admin" || profile?.role === "curator" || (owned ?? 0) > 0) {
-    redirect("/account?fehler=rolle#loeschen");
-  }
+  const { data: until, error } = await supabase.rpc("request_account_deletion");
+  if (error) redirect(`/account?fehler=${error.message === "delete_role" ? "rolle" : "loeschen"}#loeschen`);
 
-  const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) redirect("/account?fehler=loeschen#loeschen");
+  const date = longDate(String(until), lang);
+  const a = t.account;
+  await sendMail(
+    user.email,
+    a.mailSubject,
+    mailLayout(`<p>${a.mailHello}</p><p>${tf(a.mailBody, { date })}</p>
+      <p><a href="${SITE.url}/login?next=/account" style="display:inline-block;background:#23addc;color:#04161f;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:999px">${a.mailCta}</a></p>`),
+  );
 
   await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-  redirect("/account-deleted");
+  redirect(`/account-deleted?bis=${encodeURIComponent(String(until))}`);
+}
+
+export async function restoreAccount() {
+  const { supabase } = await currentUser();
+  await supabase.rpc("restore_account");
+  revalidatePath("/", "layout");
+  redirect("/account?ok=wiederhergestellt");
 }

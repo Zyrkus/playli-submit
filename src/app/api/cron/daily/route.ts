@@ -14,6 +14,7 @@ export const maxDuration = 300;
  * 2. Follower-Stand jeder Playlist sichern (Analytics)
  * 3. Prüfen, ob angenommene Tracks wirklich in der Playlist stehen (Position)
  * 4. Kuratoren an bald fällige Premium-Einreichungen erinnern
+ * 5. Konten endgültig löschen, deren 30-Tage-Frist abgelaufen ist
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -26,6 +27,19 @@ export async function GET(req: NextRequest) {
   // 1 – Ablauf + Erstattung
   const { data: expired, error: expErr } = await db.rpc("expire_and_refund");
   report.expired = expErr ? expErr.message : expired;
+
+  // 5 – Abgelaufene Löschvormerkungen endgültig löschen (früh, damit nichts mehr an sie geht)
+  const { data: toDelete } = await db
+    .from("profiles").select("id")
+    .not("deletion_requested_at", "is", null)
+    .lt("deletion_requested_at", new Date(Date.now() - 30 * 864e5).toISOString());
+  let deleted = 0;
+  for (const p of toDelete ?? []) {
+    const { error } = await db.auth.admin.deleteUser(p.id);
+    if (error) console.error("[cron] Konto-Löschung fehlgeschlagen", p.id, error.message);
+    else deleted++;
+  }
+  report.accountsDeleted = deleted;
 
   // 2 – Cover, Namen, Follower + Snapshots
   report.playlists = await syncPlaylists(db);

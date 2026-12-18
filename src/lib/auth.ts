@@ -13,6 +13,8 @@ export async function getSession() {
 export async function requireUser(next = "/dashboard") {
   const s = await getSession();
   if (!s.user || !s.profile) redirect(`/login?next=${encodeURIComponent(next)}`);
+  // Zur Löschung vorgemerkt: nur die Kontoseite (mit „Wiederherstellen“) ist erreichbar.
+  if (s.profile.deletion_requested_at && next !== "/account") redirect("/account");
   return { ...s, user: s.user, profile: s.profile };
 }
 

@@ -23,7 +23,7 @@ type Row = {
 };
 
 const SELECT =
-  "id, tier, status, pitch, tags, match_score, due_at, created_at, feedback, playlist_id, tracks(title, artist_names, image_url, spotify_id, release_date), playlists(name), artist:profiles!artist_id(artist_name, email, instagram, spotify_artist_url)";
+  "id, tier, status, pitch, tags, match_score, due_at, created_at, feedback, playlist_id, tracks(title, artist_names, image_url, spotify_id, release_date), playlists(name), artist:profiles!artist_id!inner(artist_name, email, instagram, spotify_artist_url, deletion_requested_at)";
 
 export default async function CuratorPage({ searchParams }: PageProps<"/curator">) {
   const sp = await searchParams;
@@ -40,14 +40,14 @@ export default async function CuratorPage({ searchParams }: PageProps<"/curator"
 
   let q = supabase.from("submissions").select(SELECT).in("playlist_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
   q = view === "queue"
-    ? q.eq("status", "pending").order("tier", { ascending: false }).order("due_at", { ascending: true })
+    ? q.eq("status", "pending").is("artist.deletion_requested_at", null).order("tier", { ascending: false }).order("due_at", { ascending: true })
     : q.neq("status", "pending").order("decided_at", { ascending: false });
   const { data: rows } = await q.limit(view === "queue" ? 25 : 50).returns<Row[]>();
 
   const [{ count: openPremium }, { count: openFree }, { count: overdue }, { data: settings }] = await Promise.all([
-    supabase.from("submissions").select("id", { count: "exact", head: true }).in("playlist_id", plIds).eq("status", "pending").eq("tier", "premium"),
-    supabase.from("submissions").select("id", { count: "exact", head: true }).in("playlist_id", plIds).eq("status", "pending").eq("tier", "free"),
-    supabase.from("submissions").select("id", { count: "exact", head: true }).in("playlist_id", plIds).eq("status", "pending").eq("tier", "premium").lt("due_at", isoFromNow(12)),
+    supabase.from("submissions").select("id, artist:profiles!artist_id!inner(deletion_requested_at)", { count: "exact", head: true }).in("playlist_id", plIds).eq("status", "pending").is("artist.deletion_requested_at", null).eq("tier", "premium"),
+    supabase.from("submissions").select("id, artist:profiles!artist_id!inner(deletion_requested_at)", { count: "exact", head: true }).in("playlist_id", plIds).eq("status", "pending").is("artist.deletion_requested_at", null).eq("tier", "free"),
+    supabase.from("submissions").select("id, artist:profiles!artist_id!inner(deletion_requested_at)", { count: "exact", head: true }).in("playlist_id", plIds).eq("status", "pending").is("artist.deletion_requested_at", null).eq("tier", "premium").lt("due_at", isoFromNow(12)),
     supabase.from("settings").select("min_feedback_chars").single(),
   ]);
   const minChars = settings?.min_feedback_chars ?? 20;
