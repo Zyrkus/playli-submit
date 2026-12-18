@@ -128,14 +128,21 @@ export async function fetchTrackPage(id: string): Promise<TrackInfo | null> {
         "accept-language": "de-DE,de;q=0.9,en;q=0.8",
       },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn("[spotify-page] HTTP", res.status, res.url);
+      return null;
+    }
     html = await res.text();
-  } catch {
+  } catch (e) {
+    console.warn("[spotify-page] fetch failed", String(e));
     return null;
   }
   const m = metaTags(html);
   const one = (k: string) => m.get(k)?.[0] || null;
   const title = one("og:title");
+  if (!title || !m.has("music:musician_description")) {
+    console.warn("[spotify-page] meta", { len: html.length, title: !!title, keys: [...m.keys()].slice(0, 30) });
+  }
   if (!title) return null;
 
   const artistIds = (m.get("music:musician") ?? [])
