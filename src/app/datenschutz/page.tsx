@@ -27,7 +27,7 @@ export default function Datenschutz() {
         <li>Supabase Inc. (Datenbank und Login, Serverstandort EU/Frankfurt)</li>
         <li>Vercel Inc. (Hosting)</li>
         <li>Stripe Payments Europe Ltd. (Zahlungsabwicklung)</li>
-        <li>Resend (Versand von Benachrichtigungs-E-Mails)</li>
+        <li>STRATO GmbH (Versand von Benachrichtigungs-E-Mails, Serverstandort Deutschland)</li>
       </ul>
       <p>Soweit Daten in die USA übermittelt werden, erfolgt dies auf Grundlage des EU-US Data Privacy Framework bzw. von EU-Standardvertragsklauseln.</p>
 

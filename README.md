@@ -31,7 +31,7 @@ Die playli-engine bleibt getrennt: Angenommene Tracks fügst du wie gewohnt selb
    - Redirect URLs: `https://submit.playli.de/**` und `http://localhost:3000/**`
 5. **Authentication → Emails → Magic Link**: im Text zusätzlich `{{ .Token }}` einbauen, z. B.
    `Dein Code: {{ .Token }}` – so können Nutzer am Handy auch den Code eintippen.
-6. **Authentication → SMTP**: eigenen Absender einrichten (z. B. Resend-SMTP), sonst schickt Supabase nur wenige Mails pro Stunde.
+6. **Authentication → Emails → SMTP Settings**: STRATO eintragen (Host `smtp.strato.de`, Port `465`, Benutzer `noreply@playli.de`, Passwort des Postfachs, Absendername „Playli“). Ohne eigenen SMTP verschickt Supabase nur an Team-Mitglieder.
 7. **Settings → API Keys**: `Project URL`, `publishable key` und `secret key` notieren.
 
 ### 2. Stripe (Zahlungen)
@@ -44,7 +44,7 @@ Die playli-engine bleibt getrennt: Angenommene Tracks fügst du wie gewohnt selb
 
 ### 3. Vercel (Hosting)
 1. [vercel.com](https://vercel.com) → *Add New Project* → GitHub-Repo `playli-submit` importieren.
-2. **Environment Variables** aus `.env.example` eintragen (Supabase, Stripe, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET` = lange Zufallszeichenkette, optional Resend + Spotify).
+2. **Environment Variables** aus `.env.example` eintragen (Supabase, Stripe, SMTP/STRATO, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET` = lange Zufallszeichenkette, optional Spotify).
 3. *Deploy*. Der tägliche Cron (`vercel.json`, 05:17 UTC) läuft automatisch.
 
 ### 4. Domain bei STRATO

@@ -1,17 +1,37 @@
 import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
 import { SITE } from "./config";
 import { tf, type Dict } from "./i18n/dict";
 
-/** Versand über Resend – ohne RESEND_API_KEY wird nichts verschickt. */
+let transport: Transporter | null = null;
+
+/**
+ * Versand per SMTP (z. B. STRATO: smtp.strato.de, Port 465, SSL).
+ * Benötigt SMTP_HOST, SMTP_USER, SMTP_PASS. Ohne diese Werte wird nichts verschickt.
+ */
 export async function sendMail(to: string | null | undefined, subject: string, html: string) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key || !to) return false;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "Playli <submit@playli.de>", to, subject, html }),
+  const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
+  if (!to || !SMTP_HOST || !SMTP_USER || !SMTP_PASS) return false;
+  const port = Number(process.env.SMTP_PORT ?? 465);
+  transport ??= nodemailer.createTransport({
+    host: SMTP_HOST,
+    port,
+    secure: port === 465,
+    auth: { user: SMTP_USER, pass: SMTP_PASS },
   });
-  return res.ok;
+  try {
+    await transport.sendMail({
+      from: process.env.EMAIL_FROM ?? `Playli <${SMTP_USER}>`,
+      replyTo: process.env.EMAIL_REPLY_TO ?? "submit@playli.de",
+      to,
+      subject,
+      html,
+    });
+    return true;
+  } catch (e) {
+    console.error("[mail] Versand fehlgeschlagen", e);
+    return false;
+  }
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
