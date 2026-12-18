@@ -27,6 +27,16 @@ export async function lookupTrack(input: string): Promise<LookupResult> {
 
   const { data: existing } = await supabase.from("tracks").select("*").eq("spotify_id", id).maybeSingle<Track>();
   let track = existing;
+  // Ältere Einträge ohne Artist (aus dem oEmbed-Fallback) einmal nachladen.
+  if (track && track.artist_names.length === 0) {
+    const info = await fetchTrack(id);
+    if (info && info.artist_names.length > 0) {
+      const { source: _s, spotify_id: _id, ...patch } = info;
+      void _s; void _id;
+      const { data } = await createAdminClient().from("tracks").update(patch).eq("id", track.id).select("*").single<Track>();
+      if (data) track = data;
+    }
+  }
   if (!track) {
     const info = await fetchTrack(id);
     if (!info) return { ok: false, error: t.submit.errNotFound };

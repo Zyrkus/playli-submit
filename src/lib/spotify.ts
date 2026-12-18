@@ -4,7 +4,8 @@ import "server-only";
  * Spotify-Zugriff mit zwei Stufen:
  * 1. Web API (Client Credentials), wenn SPOTIFY_CLIENT_ID/SECRET gesetzt sind.
  *    Für kommerzielle Nutzung ist die Spotify-Business-Stufe nötig.
- * 2. Öffentlicher oEmbed-Fallback (Titel + Cover, ohne Schlüssel).
+ * 2. Öffentliche Song-Seite (Meta-Tags: Titel, Artists, Cover, Datum, Dauer – ohne Schlüssel).
+ * 3. oEmbed-Fallback (nur Titel + Cover).
  */
 
 const API = "https://api.spotify.com/v1";
@@ -94,7 +95,73 @@ export interface TrackInfo {
   release_date: string | null;
   duration_ms: number | null;
   explicit: boolean | null;
-  source: "api" | "oembed";
+  source: "api" | "page" | "oembed";
+}
+
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const decodeHtml = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
+    e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENTITIES[e.toLowerCase()] ?? m,
+  );
+
+/** Alle <meta property|name=… content=…> der Seite, Mehrfachwerte in Reihenfolge. */
+function metaTags(html: string) {
+  const out = new Map<string, string[]>();
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    const key = tag.match(/\b(?:property|name)=["']([^"']+)["']/i)?.[1]?.toLowerCase();
+    const content = tag.match(/\bcontent=["']([^"']*)["']/i)?.[1];
+    if (!key || content == null) continue;
+    out.set(key, [...(out.get(key) ?? []), decodeHtml(content).trim()]);
+  }
+  return out;
+}
+
+/** Song-Infos aus der öffentlichen Spotify-Seite (open.spotify.com/track/…). */
+export async function fetchTrackPage(id: string): Promise<TrackInfo | null> {
+  let html: string;
+  try {
+    const res = await fetch(`https://open.spotify.com/track/${id}`, {
+      cache: "no-store",
+      headers: {
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+        "accept-language": "de-DE,de;q=0.9,en;q=0.8",
+      },
+    });
+    if (!res.ok) return null;
+    html = await res.text();
+  } catch {
+    return null;
+  }
+  const m = metaTags(html);
+  const one = (k: string) => m.get(k)?.[0] || null;
+  const title = one("og:title");
+  if (!title) return null;
+
+  const artistIds = (m.get("music:musician") ?? [])
+    .map((u) => u.match(/artist\/([A-Za-z0-9]{22})/)?.[1])
+    .filter((x): x is string => !!x);
+  let names = (m.get("music:musician_description") ?? []).filter(Boolean);
+  if (names.length === 1 && artistIds.length > 1) names = names[0].split(/,\s*/);
+  if (names.length === 0) {
+    // Fallback: „Artist A, Artist B · Album · Song · 2024“
+    const first = one("og:description")?.split(" · ")[0];
+    if (first) names = first.split(/,\s*/);
+  }
+  const seconds = Number(one("music:duration"));
+  const release = one("music:release_date");
+
+  return {
+    spotify_id: id,
+    title,
+    artist_names: names.map((n) => n.trim()).filter(Boolean).slice(0, 10),
+    artist_ids: artistIds.slice(0, 10),
+    image_url: one("og:image"),
+    release_date: release && /^\d{4}(-\d{2}){0,2}$/.test(release) ? release : null,
+    duration_ms: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : null,
+    explicit: null,
+    source: "page",
+  };
 }
 
 export async function fetchTrack(id: string): Promise<TrackInfo | null> {
@@ -118,6 +185,8 @@ export async function fetchTrack(id: string): Promise<TrackInfo | null> {
       source: "api",
     };
   }
+  const page = await fetchTrackPage(id);
+  if (page) return page;
   const o = await oembed("track", id);
   if (!o?.title) return null;
   return {
