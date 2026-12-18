@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchTrack, resolveSpotifyInput } from "@/lib/spotify";
@@ -93,5 +94,6 @@ export async function submitTrack(raw: z.input<typeof SubmitSchema>): Promise<{ 
     p_scores: input.playlistIds.map((id) => scoreById.get(id) ?? 0),
   });
   if (error) return { error: dbError(t, error.message) };
+  revalidatePath("/", "layout"); // Credit-Stand im Header aktualisieren
   redirect(`/dashboard?eingereicht=${input.playlistIds.length}`);
 }

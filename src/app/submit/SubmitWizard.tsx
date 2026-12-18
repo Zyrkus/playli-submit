@@ -225,7 +225,7 @@ export function SubmitWizard(props: {
               <div className="flex justify-between"><span>{t.count}</span><b>{chosen.length}</b></div>
               <div className="mt-1 flex justify-between">
                 <span>{t.cost}</span>
-                <b>{tier === "premium" ? tf(t.costPremium, { n: cost, have: props.credits }) : t.costFree}</b>
+                <b>{tier === "premium" ? tf(cost === 1 ? t.costPremiumOne : t.costPremium, { n: cost, have: props.credits }) : t.costFree}</b>
               </div>
             </div>
 
