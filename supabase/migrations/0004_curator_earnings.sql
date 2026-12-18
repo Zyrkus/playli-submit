@@ -5,11 +5,12 @@
 -- =====================================================================
 
 -- ---------- Einstellungen ---------------------------------------------
-alter table settings add column if not exists curator_share_pct int not null default 70 check (curator_share_pct between 0 and 100);
-alter table settings add column if not exists top_curator_share_pct int not null default 80 check (top_curator_share_pct between 0 and 100);
-alter table settings add column if not exists credit_value_cents int not null default 100 check (credit_value_cents > 0);
+-- Fester Betrag pro Credit (nicht Prozent): bleibt in jedem Paket und bei jeder Zahlungsart profitabel.
+alter table settings add column if not exists curator_cents_per_credit int not null default 45 check (curator_cents_per_credit between 0 and 500);
+alter table settings add column if not exists top_curator_cents_per_credit int not null default 50 check (top_curator_cents_per_credit between 0 and 500);
 alter table settings add column if not exists payout_min_cents int not null default 1000 check (payout_min_cents >= 0);
-alter table settings add column if not exists referral_pct int not null default 10 check (referral_pct between 0 and 50);
+-- Empfehlungsprovision in % vom Netto-Kaufbetrag
+alter table settings add column if not exists referral_pct int not null default 5 check (referral_pct between 0 and 30);
 alter table settings add column if not exists referral_months int not null default 12 check (referral_months between 0 and 60);
 
 -- ---------- Kuratoren: Auszahlungsdaten --------------------------------
@@ -37,6 +38,16 @@ end $$;
 drop trigger if exists playlists_guard_approval on playlists;
 create trigger playlists_guard_approval before insert or update on playlists
   for each row execute function guard_playlist_approval();
+
+-- ---------- Zielmarkt: Fokus DE/AT/CH, nur LoFi darf international sein --
+alter table playlists add column if not exists market text not null default 'gsa';
+alter table playlists drop constraint if exists playlists_market_check;
+alter table playlists add constraint playlists_market_check check (
+  market = 'gsa' or (market = 'lofi_intl' and 'lofi' = any (tags))
+);
+-- Playli-eigene LoFi-Listen sind international
+update playlists p set market = 'lofi_intl'
+  from curators c where c.id = p.curator_id and c.is_playli and 'lofi' = any (p.tags);
 
 -- ---------- Profile: Empfehlung ---------------------------------------
 alter table profiles add column if not exists referred_by uuid references curators (id) on delete set null;
@@ -116,16 +127,16 @@ $$;
 -- ---------- Verdienst bei jeder beantworteten Premium-Einreichung -------
 create or replace function credit_curator_review() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare v_cur curators%rowtype; v_cfg settings%rowtype; v_pct int;
+declare v_cur curators%rowtype; v_cfg settings%rowtype; v_cents int;
 begin
   if new.tier <> 'premium' or new.credits_spent <= 0 then return new; end if;
   if old.status <> 'pending' or new.status not in ('accepted', 'declined') then return new; end if;
   select c.* into v_cur from curators c join playlists p on p.curator_id = c.id where p.id = new.playlist_id;
   if not found or v_cur.is_playli then return new; end if;   -- Playli selbst verdient nichts an sich
   select * into v_cfg from settings limit 1;
-  v_pct := case when is_top_curator(v_cur.id) then v_cfg.top_curator_share_pct else v_cfg.curator_share_pct end;
+  v_cents := case when is_top_curator(v_cur.id) then v_cfg.top_curator_cents_per_credit else v_cfg.curator_cents_per_credit end;
   insert into curator_earnings (curator_id, kind, amount_cents, submission_id, note)
-  values (v_cur.id, 'review', round(new.credits_spent * v_cfg.credit_value_cents * v_pct / 100.0), new.id, v_pct || ' %')
+  values (v_cur.id, 'review', new.credits_spent * v_cents, new.id, new.credits_spent || ' × ' || v_cents || ' ct')
   on conflict (submission_id) do nothing;
   return new;
 end $$;
@@ -133,7 +144,7 @@ drop trigger if exists submissions_credit_curator on submissions;
 create trigger submissions_credit_curator after update of status on submissions
   for each row execute function credit_curator_review();
 
--- ---------- Empfehlungsprovision (vom Stripe-Webhook aufgerufen) ---------
+-- ---------- Empfehlungsprovision (vom Stripe-Webhook aufgerufen, p_cents = Netto) ---------
 create or replace function credit_referral(p_user uuid, p_cents int, p_ref text) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_prof profiles%rowtype; v_cfg settings%rowtype; v_cur curators%rowtype;

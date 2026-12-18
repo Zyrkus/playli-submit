@@ -29,6 +29,7 @@ export function PlaylistCard({ p, t, locale, extra }: { p: Playlist & { track_co
         <div className="mt-0.5 text-sm text-muted">
           {size && `${size} · `}{tf(p.premium_cost > 1 ? t.creditsN : t.credit, { n: p.premium_cost })}
           {!p.allow_free && ` · ${t.premiumOnly}`}
+          {p.market === "lofi_intl" && ` · ${t.intl}`}
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
           {p.tags.slice(0, 5).map((tag) => (

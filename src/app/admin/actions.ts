@@ -34,11 +34,10 @@ export async function saveSettings(form: FormData) {
       free_per_week: n("free_per_week", 0, 50),
       premium_response_hours: n("premium_response_hours", 12, 336),
       min_feedback_chars: n("min_feedback_chars", 0, 300),
-      curator_share_pct: n("curator_share_pct", 0, 100),
-      top_curator_share_pct: n("top_curator_share_pct", 0, 100),
-      credit_value_cents: n("credit_value_cents", 1, 1000),
+      curator_cents_per_credit: n("curator_cents_per_credit", 0, 500),
+      top_curator_cents_per_credit: n("top_curator_cents_per_credit", 0, 500),
       payout_min_cents: n("payout_min_cents", 0, 100000),
-      referral_pct: n("referral_pct", 0, 50),
+      referral_pct: n("referral_pct", 0, 30),
       referral_months: n("referral_months", 0, 60),
     })
     .eq("id", true);

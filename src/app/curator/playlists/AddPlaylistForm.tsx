@@ -18,6 +18,14 @@ export function AddPlaylistForm({ curators, t }: { curators: { id: string; name:
       )}
       <input name="link" required placeholder={t.linkPh} className="input" />
       <input name="tags" placeholder={t.tagsPh} className="input" />
+      <label className="block text-sm">
+        <span className="label">{t.market}</span>
+        <select name="market" defaultValue="gsa" className="input mt-1">
+          <option value="gsa">{t.marketGsa}</option>
+          <option value="lofi_intl">{t.marketLofi}</option>
+        </select>
+      </label>
+      <p className="text-xs text-muted">{t.marketHint}</p>
       {state.error && <p className="text-sm text-bad">{state.error}</p>}
       {state.ok && <p className="text-sm text-ok">{state.ok}</p>}
       <button className="btn btn-primary" disabled={pending}>{pending ? t.adding : t.addBtn}</button>

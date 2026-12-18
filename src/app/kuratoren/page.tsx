@@ -14,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DEFAULTS = {
-  curator_share_pct: 70, top_curator_share_pct: 80, credit_value_cents: 100,
-  payout_min_cents: 1000, referral_pct: 10, referral_months: 12, min_feedback_chars: 20,
+  curator_cents_per_credit: 45, top_curator_cents_per_credit: 50,
+  payout_min_cents: 1000, referral_pct: 5, referral_months: 12, min_feedback_chars: 20,
 };
 
 export default async function ForCurators() {
@@ -26,13 +26,13 @@ export default async function ForCurators() {
   if (supabaseConfigured) {
     const supabase = await createClient();
     const { data } = await supabase.from("settings")
-      .select("curator_share_pct, top_curator_share_pct, credit_value_cents, payout_min_cents, referral_pct, referral_months, min_feedback_chars").single();
+      .select("curator_cents_per_credit, top_curator_cents_per_credit, payout_min_cents, referral_pct, referral_months, min_feedback_chars").single();
     if (data) cfg = data;
   }
   const loggedIn = supabaseConfigured ? !!(await getSession()).user : false;
   const applyHref = loggedIn ? "/curator/apply" : "/login?next=/curator/apply";
   const vars = {
-    base: cfg.curator_share_pct, top: cfg.top_curator_share_pct, ref: cfg.referral_pct,
+    base: euro(cfg.curator_cents_per_credit, locale), top: euro(cfg.top_curator_cents_per_credit, locale), ref: cfg.referral_pct,
     months: cfg.referral_months, min: euro(cfg.payout_min_cents, locale), chars: cfg.min_feedback_chars,
   };
 
@@ -40,16 +40,15 @@ export default async function ForCurators() {
     <div className="py-16">
       <section className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <p className="label">{f.kicker}</p>
+          <p className="label">{f.kicker} · {f.gsa}</p>
           <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">{f.h1}</h1>
           <p className="mt-6 max-w-2xl text-lg text-muted">{f.lead}</p>
           <Link href={applyHref} className="btn btn-primary mt-8">{loggedIn ? f.cta : f.ctaLogin}</Link>
         </div>
         <Calculator
           t={f}
-          creditValue={cfg.credit_value_cents}
-          share={cfg.curator_share_pct}
-          topShare={cfg.top_curator_share_pct}
+          cents={cfg.curator_cents_per_credit}
+          topCents={cfg.top_curator_cents_per_credit}
           locale={locale}
         />
       </section>

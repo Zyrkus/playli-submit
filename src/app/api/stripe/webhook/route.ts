@@ -32,7 +32,10 @@ export async function POST(req: NextRequest) {
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     // Empfehlungsprovision für den werbenden Kurator (idempotent über die Session-ID)
-    await db.rpc("credit_referral", { p_user: userId, p_cents: s.amount_total ?? 0, p_ref: s.id });
+    const gross = s.amount_total ?? 0;
+    const tax = s.total_details?.amount_tax ?? 0;
+    const net = tax > 0 ? gross - tax : Math.round(gross / 1.19); // Preise inkl. 19 % USt
+    await db.rpc("credit_referral", { p_user: userId, p_cents: net, p_ref: s.id });
   }
   return NextResponse.json({ ok: true });
 }

@@ -30,6 +30,7 @@ export interface Playlist {
   premium_cost: number;
   sort: number;
   approved?: boolean;
+  market?: "gsa" | "lofi_intl";
 }
 
 export interface Track {

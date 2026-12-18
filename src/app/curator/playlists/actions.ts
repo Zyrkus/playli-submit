@@ -13,6 +13,10 @@ export type PlState = { error?: string; ok?: string };
 const parseTags = (raw: string) =>
   [...new Set(raw.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 12);
 
+/** Fokus DE/AT/CH; international nur für LoFi-Listen. */
+const parseMarket = (raw: FormDataEntryValue | null, tags: string[]) =>
+  raw === "lofi_intl" ? (tags.includes("lofi") ? "lofi_intl" : null) : "gsa";
+
 export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> {
   const { t } = await getT();
   const curatorId = String(form.get("curator_id"));
@@ -20,6 +24,9 @@ export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> 
   if (!id) return { error: t.cur.errLink };
   const info = await fetchPlaylist(id);
   if (!info) return { error: t.cur.errNotFound };
+  const tags = parseTags(String(form.get("tags") ?? ""));
+  const market = parseMarket(form.get("market"), tags);
+  if (!market) return { error: t.cur.errMarket };
   const supabase = await createClient();
   const { error } = await supabase.from("playlists").insert({
     curator_id: curatorId,
@@ -28,7 +35,8 @@ export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> 
     description: info.description,
     image_url: info.image_url,
     followers: info.followers,
-    tags: parseTags(String(form.get("tags") ?? "")),
+    tags,
+    market,
   });
   if (error) return { error: error.code === "23505" ? t.cur.errExists : t.errors.unknown };
   const { data: cur } = await supabase.from("curators").select("name, is_playli").eq("id", curatorId).single();
@@ -46,10 +54,12 @@ export async function addPlaylist(_: PlState, form: FormData): Promise<PlState> 
 export async function updatePlaylist(form: FormData) {
   const supabase = await createClient();
   const cost = Math.min(10, Math.max(1, Number(form.get("premium_cost") ?? 1) || 1));
+  const tags = parseTags(String(form.get("tags") ?? ""));
   await supabase
     .from("playlists")
     .update({
-      tags: parseTags(String(form.get("tags") ?? "")),
+      tags,
+      market: parseMarket(form.get("market"), tags) ?? "gsa",
       accepts_submissions: form.get("accepts_submissions") === "on",
       allow_free: form.get("allow_free") === "on",
       premium_cost: cost,

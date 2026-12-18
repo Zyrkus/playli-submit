@@ -13,6 +13,7 @@ export async function apply(_: ApplyState, form: FormData): Promise<ApplyState> 
   const { t } = await getT();
   const name = String(form.get("name") ?? "").trim();
   if (name.length < 2) return { error: t.apply.errName };
+  if (form.get("gsa") !== "on") return { error: t.apply.errGsa };
   const supabase = await createClient();
   const { error } = await supabase.rpc("apply_as_curator", {
     p_name: name.slice(0, 80),

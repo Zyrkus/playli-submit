@@ -23,8 +23,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const [{ data: payouts }, { data: pendingPlaylists }] = await Promise.all([
     supabase.from("payout_requests").select("id, amount_cents, details, created_at, curators(name)").eq("status", "requested").order("created_at")
       .returns<{ id: string; amount_cents: number; details: string; created_at: string; curators: { name: string } | null }[]>(),
-    supabase.from("playlists").select("id, name, spotify_id, image_url, tags, premium_cost, created_at, curators(name)").eq("approved", false).order("created_at")
-      .returns<{ id: string; name: string; spotify_id: string; image_url: string | null; tags: string[]; premium_cost: number; created_at: string; curators: { name: string } | null }[]>(),
+    supabase.from("playlists").select("id, name, spotify_id, image_url, tags, premium_cost, market, created_at, curators(name)").eq("approved", false).order("created_at")
+      .returns<{ id: string; name: string; spotify_id: string; image_url: string | null; tags: string[]; premium_cost: number; market: string; created_at: string; curators: { name: string } | null }[]>(),
   ]);
 
   return (
@@ -74,7 +74,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {(pendingPlaylists ?? []).length > 0 && (
         <section className="mt-12">
           <h2 className="text-xl font-bold">Neue Playlists prüfen</h2>
-          <p className="mt-1 text-sm text-muted">Vor der Freigabe auf echte Hörer prüfen (z. B. Follower-Verlauf, Streams pro Hörer, Bot-Check).</p>
+          <p className="mt-1 text-sm text-muted">Vor der Freigabe prüfen: Hörer überwiegend aus DE/AT/CH (Ausnahme LoFi), echte Follower (Verlauf, Streams pro Hörer, Bot-Check).</p>
           <div className="mt-4 space-y-3">
             {(pendingPlaylists ?? []).map((p) => (
               <div key={p.id} className="card flex flex-wrap items-center gap-4 p-4">
@@ -84,7 +84,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 )}
                 <div className="min-w-0 flex-1">
                   <a href={`https://open.spotify.com/playlist/${p.spotify_id}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline">{p.name}</a>
-                  <div className="text-sm text-muted">{p.curators?.name} · {p.premium_cost} Credit(s) · {p.tags.join(", ")}</div>
+                  <div className="text-sm text-muted">{p.curators?.name} · {p.market === "lofi_intl" ? "LoFi international" : "DE/AT/CH"} · {p.premium_cost} Credit(s) · {p.tags.join(", ")}</div>
                 </div>
                 <form action={approvePlaylist} className="flex gap-2">
                   <input type="hidden" name="id" value={p.id} />
@@ -135,16 +135,15 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <label className="block text-sm">Mindestlänge Feedback bei Premium-Absage
             <input name="min_feedback_chars" type="number" defaultValue={settings?.min_feedback_chars} className="input mt-1" /></label>
           <h3 className="pt-3 font-semibold">Kuratoren-Verdienst</h3>
+          <p className="text-xs text-muted">Netto pro Credit: Starter 1,01 € · Release 0,84 € · Kampagne 0,76 €. Mit 45/50 Cent und 5 % Empfehlung bleiben im schlechtesten Fall (Kampagne, PayPal, Top-Kurator, Empfehlung) noch ca. 0,18 € pro Credit.</p>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">Anteil Kurator (%)
-              <input name="curator_share_pct" type="number" defaultValue={settings?.curator_share_pct} className="input mt-1" /></label>
-            <label className="block text-sm">Anteil Top-Kurator (%)
-              <input name="top_curator_share_pct" type="number" defaultValue={settings?.top_curator_share_pct} className="input mt-1" /></label>
-            <label className="block text-sm">Wert pro Credit (Cent)
-              <input name="credit_value_cents" type="number" defaultValue={settings?.credit_value_cents} className="input mt-1" /></label>
+            <label className="block text-sm">Kurator pro Credit (Cent)
+              <input name="curator_cents_per_credit" type="number" defaultValue={settings?.curator_cents_per_credit} className="input mt-1" /></label>
+            <label className="block text-sm">Top-Kurator pro Credit (Cent)
+              <input name="top_curator_cents_per_credit" type="number" defaultValue={settings?.top_curator_cents_per_credit} className="input mt-1" /></label>
             <label className="block text-sm">Auszahlung ab (Cent)
               <input name="payout_min_cents" type="number" defaultValue={settings?.payout_min_cents} className="input mt-1" /></label>
-            <label className="block text-sm">Empfehlungsprovision (%)
+            <label className="block text-sm">Empfehlung (% vom Netto)
               <input name="referral_pct" type="number" defaultValue={settings?.referral_pct} className="input mt-1" /></label>
             <label className="block text-sm">Empfehlung gilt (Monate)
               <input name="referral_months" type="number" defaultValue={settings?.referral_months} className="input mt-1" /></label>

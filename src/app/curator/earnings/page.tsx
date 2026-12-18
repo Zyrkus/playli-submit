@@ -54,7 +54,7 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
 
   const [{ data: cfg }, { data: earnings }, { data: payouts }, { data: details }, { data: stats }, { data: full }, { count: pendingPl }] =
     await Promise.all([
-      supabase.from("settings").select("curator_share_pct, top_curator_share_pct, credit_value_cents, payout_min_cents, referral_pct, referral_months").single(),
+      supabase.from("settings").select("curator_cents_per_credit, top_curator_cents_per_credit, payout_min_cents, referral_pct, referral_months").single(),
       supabase.from("curator_earnings").select("id, kind, amount_cents, note, created_at").eq("curator_id", cur.id).order("created_at", { ascending: false }).limit(200).returns<Earning[]>(),
       supabase.from("payout_requests").select("id, amount_cents, status, created_at, note").eq("curator_id", cur.id).order("created_at", { ascending: false }).limit(20).returns<Payout[]>(),
       supabase.rpc("my_payout_details").maybeSingle<{ payout_method: string | null; payout_paypal: string | null; payout_iban: string | null; payout_holder: string | null; vat_id: string | null }>(),
@@ -71,12 +71,11 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
   const balance = list.reduce((s, x) => s + x.amount_cents, 0);
   const earned = list.filter((x) => x.kind === "review" || x.kind === "referral" || x.kind === "adjust").reduce((s, x) => s + x.amount_cents, 0);
   const referralSum = list.filter((x) => x.kind === "referral").reduce((s, x) => s + x.amount_cents, 0);
-  const base = cfg?.curator_share_pct ?? 70;
-  const topPct = cfg?.top_curator_share_pct ?? 80;
-  const creditValue = cfg?.credit_value_cents ?? 100;
+  const base = cfg?.curator_cents_per_credit ?? 45;
+  const topCents = cfg?.top_curator_cents_per_credit ?? 50;
   const min = cfg?.payout_min_cents ?? 1000;
   const top = isTop(stats);
-  const pct = top ? topPct : base;
+  const perCredit = top ? topCents : base;
   const rates = statRates(stats);
   const open = (payouts ?? []).find((p) => p.status === "requested");
   const refLink = `${SITE.url}/c/${full?.slug ?? ""}`;
@@ -101,14 +100,14 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
         <Stat label={e.earnedTotal} value={money(earned)} />
         <Stat
           label={e.share}
-          value={<span>{pct} %{top && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 align-middle text-xs font-semibold text-accent-ink">{e.topBadge}</span>}</span>}
-          hint={`${tf(e.perCredit, { amount: money(Math.round((creditValue * pct) / 100)) })} · ${e.shareHint}`}
+          value={<span>{money(perCredit)}{top && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 align-middle text-xs font-semibold text-accent-ink">{e.topBadge}</span>}</span>}
+          hint={e.shareHint}
         />
       </div>
 
       {/* Top-Kurator */}
       <section className="card mt-6 p-6">
-        <h2 className="text-lg font-bold">{top ? tf(e.topReached, { pct: topPct }) : tf(e.topTitle, { pct: topPct, base })}</h2>
+        <h2 className="text-lg font-bold">{top ? tf(e.topReached, { top: money(topCents) }) : tf(e.topTitle, { top: money(topCents), base: money(base) })}</h2>
         {!top && <p className="mt-1 text-sm text-muted">{e.topLead}</p>}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {progress.map((p) => (
@@ -123,7 +122,7 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
       {/* Empfehlungslink */}
       <section className="card mt-6 p-6">
         <h2 className="text-lg font-bold">{e.referral}</h2>
-        <p className="mt-1 text-sm text-muted">{tf(e.referralLead, { pct: cfg?.referral_pct ?? 10, months: cfg?.referral_months ?? 12 })}</p>
+        <p className="mt-1 text-sm text-muted">{tf(e.referralLead, { pct: cfg?.referral_pct ?? 5, months: cfg?.referral_months ?? 12 })}</p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <input readOnly value={refLink} className="input flex-1 font-mono text-sm" aria-label={e.referral} />
           <CopyButton text={refLink} label={e.copy} done={e.copied} />
