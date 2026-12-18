@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncPlaylists } from "@/lib/playlist-sync";
+import { MIN_MARGIN_CENTS, worstMarginCents } from "@/lib/economics";
 import { mailLayout, sendMail, escapeHtml } from "@/lib/email";
 import { SITE, euro } from "@/lib/config";
 
@@ -28,20 +29,27 @@ export async function grantCredits(form: FormData) {
 export async function saveSettings(form: FormData) {
   const { supabase } = await requireAdmin();
   const n = (k: string, min: number, max: number) => Math.min(max, Math.max(min, Math.trunc(Number(form.get(k)) || min)));
+  const money = {
+    curator_cents_per_credit: n("curator_cents_per_credit", 0, 60),
+    top_curator_cents_per_credit: n("top_curator_cents_per_credit", 0, 60),
+    referral_pct: n("referral_pct", 0, 30),
+  };
+  // Profit-Wächter: nie so einstellen, dass Playli im schlechtesten Fall draufzahlt
+  if (worstMarginCents(money) < MIN_MARGIN_CENTS) redirect("/admin?regeln=verlust#regeln");
   await supabase
     .from("settings")
     .update({
       free_per_week: n("free_per_week", 0, 50),
       premium_response_hours: n("premium_response_hours", 12, 336),
       min_feedback_chars: n("min_feedback_chars", 0, 300),
-      curator_cents_per_credit: n("curator_cents_per_credit", 0, 500),
-      top_curator_cents_per_credit: n("top_curator_cents_per_credit", 0, 500),
+      ...money,
       payout_min_cents: n("payout_min_cents", 0, 100000),
-      referral_pct: n("referral_pct", 0, 30),
+      hold_days: n("hold_days", 14, 120),
       referral_months: n("referral_months", 0, 60),
     })
     .eq("id", true);
   revalidatePath("/admin");
+  redirect("/admin?regeln=ok#regeln");
 }
 
 export async function syncAllPlaylists() {

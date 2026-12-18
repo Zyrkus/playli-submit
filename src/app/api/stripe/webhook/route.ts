@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyAdmin } from "@/lib/email";
 
 /** Stripe-Webhook: schreibt nach erfolgreicher Zahlung Credits gut (idempotent). */
 export async function POST(req: NextRequest) {
@@ -36,6 +37,28 @@ export async function POST(req: NextRequest) {
     const tax = s.total_details?.amount_tax ?? 0;
     const net = tax > 0 ? gross - tax : Math.round(gross / 1.19); // Preise inkl. 19 % USt
     await db.rpc("credit_referral", { p_user: userId, p_cents: net, p_ref: s.id });
+  }
+  // Erstattung oder Rückbuchung: noch vorhandene Credits und Empfehlungsprovision zurücknehmen
+  if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+    const obj = event.data.object as Stripe.Charge | Stripe.Dispute;
+    const charge = event.type === "charge.refunded" ? (obj as Stripe.Charge) : null;
+    const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : obj.payment_intent?.id;
+    if (!pi) return NextResponse.json({ ok: true, skipped: "no payment_intent" });
+    const sessions = await stripe().checkout.sessions.list({ payment_intent: pi, limit: 1 });
+    const session = sessions.data[0];
+    const credits = Number(session?.metadata?.credits ?? 0);
+    if (!session || !credits) return NextResponse.json({ ok: true, skipped: "no session" });
+    // Teilerstattung → anteilig, Rückbuchung → alles
+    const share = charge && charge.amount > 0 ? Math.min(1, charge.amount_refunded / charge.amount) : 1;
+    const take = Math.ceil(credits * share);
+    const db = createAdminClient();
+    const { data: removed, error } = await db.rpc("reverse_purchase", { p_session: session.id, p_credits: take });
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await notifyAdmin(
+      event.type === "charge.refunded" ? "Zahlung erstattet" : "Achtung: Rückbuchung (Dispute)",
+      `<p>Checkout <code>${session.id}</code>: ${take} Credits zurückgenommen, davon tatsächlich noch vorhanden: <b>${removed ?? 0}</b>.</p>
+       ${Number(removed ?? 0) < take ? "<p>Ein Teil der Credits war schon eingesetzt – bitte im Admin prüfen.</p>" : ""}`,
+    ).catch(() => false);
   }
   return NextResponse.json({ ok: true });
 }

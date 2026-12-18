@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { euro } from "@/lib/config";
 import { Stat, dateFmt as dateDE } from "@/components/ui";
+import { MIN_MARGIN_CENTS, worstMarginCents } from "@/lib/economics";
 import { approveCurator, approvePlaylist, decidePayout, grantCredits, saveSettings, syncAllPlaylists } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -126,8 +127,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <input name="amount" type="number" placeholder="Anzahl (negativ = abziehen)" className="input" required />
           <button className="btn btn-ghost">Buchen</button>
         </form>
-        <form action={saveSettings} className="card space-y-3 p-6">
+        <form id="regeln" action={saveSettings} className="card scroll-mt-24 space-y-3 p-6">
           <h2 className="font-bold">Regeln</h2>
+          {sp.regeln === "ok" && <p className="rounded-lg border border-ok/40 bg-ok/10 p-2 text-sm">✓ Gespeichert.</p>}
+          {sp.regeln === "verlust" && (
+            <p className="rounded-lg border border-bad/40 bg-bad/10 p-2 text-sm text-bad">
+              Nicht gespeichert: Mit diesen Werten würde Playli im schlechtesten Fall weniger als {MIN_MARGIN_CENTS} Cent pro Credit verdienen.
+            </p>
+          )}
           <label className="block text-sm">Kostenlose Einreichungen pro Woche
             <input name="free_per_week" type="number" defaultValue={settings?.free_per_week} className="input mt-1" /></label>
           <label className="block text-sm">Premium-Antwortzeit (Stunden)
@@ -135,7 +142,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <label className="block text-sm">Mindestlänge Feedback bei Premium-Absage
             <input name="min_feedback_chars" type="number" defaultValue={settings?.min_feedback_chars} className="input mt-1" /></label>
           <h3 className="pt-3 font-semibold">Kuratoren-Verdienst</h3>
-          <p className="text-xs text-muted">Netto pro Credit: Starter 1,01 € · Release 0,84 € · Kampagne 0,76 €. Mit 45/50 Cent und 5 % Empfehlung bleiben im schlechtesten Fall (Kampagne, PayPal, Top-Kurator, Empfehlung) noch ca. 0,18 € pro Credit.</p>
+          <p className="text-xs text-muted">
+            Playli behält im schlechtesten Fall (günstigstes Paket, PayPal/Klarna, Top-Kurator, Empfehlung) aktuell{" "}
+            <b>{settings ? (worstMarginCents(settings) / 100).toFixed(2).replace(".", ",") : "–"} €</b> pro Credit.
+            Werte, die darunter auf weniger als {MIN_MARGIN_CENTS} Cent fallen, werden nicht gespeichert.
+            Geschenkte Credits bringen Kuratoren nichts; Verdienst ist erst nach der Haltefrist auszahlbar.
+          </p>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">Kurator pro Credit (Cent)
               <input name="curator_cents_per_credit" type="number" defaultValue={settings?.curator_cents_per_credit} className="input mt-1" /></label>
@@ -145,6 +157,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <input name="payout_min_cents" type="number" defaultValue={settings?.payout_min_cents} className="input mt-1" /></label>
             <label className="block text-sm">Empfehlung (% vom Netto)
               <input name="referral_pct" type="number" defaultValue={settings?.referral_pct} className="input mt-1" /></label>
+            <label className="block text-sm">Haltefrist Verdienst (Tage, mind. 14)
+              <input name="hold_days" type="number" defaultValue={settings?.hold_days} className="input mt-1" /></label>
             <label className="block text-sm">Empfehlung gilt (Monate)
               <input name="referral_months" type="number" defaultValue={settings?.referral_months} className="input mt-1" /></label>
           </div>

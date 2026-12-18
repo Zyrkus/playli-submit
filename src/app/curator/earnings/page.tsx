@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n/server";
 import { LOCALE, dbError, tf } from "@/lib/i18n/dict";
 import { SITE, euro } from "@/lib/config";
 import { Stat, dateFmt } from "@/components/ui";
+import { isoFromNow } from "@/lib/format";
 import { CopyButton } from "@/components/CopyButton";
 import { isTop, statRates, type CuratorStats } from "@/lib/curator-stats";
 import { requestPayout, savePayoutDetails } from "./actions";
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.meta.earnings };
 }
 
-type Earning = { id: string; kind: keyof typeof KINDS; amount_cents: number; note: string | null; created_at: string };
+type Earning = { id: string; kind: keyof typeof KINDS; amount_cents: number; note: string | null; created_at: string; available_at: string };
 type Payout = { id: string; amount_cents: number; status: "requested" | "paid" | "rejected"; created_at: string; note: string | null };
 const KINDS = { review: 1, referral: 1, payout: 1, payout_return: 1, adjust: 1 };
 
@@ -54,8 +55,8 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
 
   const [{ data: cfg }, { data: earnings }, { data: payouts }, { data: details }, { data: stats }, { data: full }, { count: pendingPl }] =
     await Promise.all([
-      supabase.from("settings").select("curator_cents_per_credit, top_curator_cents_per_credit, payout_min_cents, referral_pct, referral_months").single(),
-      supabase.from("curator_earnings").select("id, kind, amount_cents, note, created_at").eq("curator_id", cur.id).order("created_at", { ascending: false }).limit(200).returns<Earning[]>(),
+      supabase.from("settings").select("curator_cents_per_credit, top_curator_cents_per_credit, payout_min_cents, referral_pct, referral_months, hold_days").single(),
+      supabase.from("curator_earnings").select("id, kind, amount_cents, note, created_at, available_at").eq("curator_id", cur.id).order("created_at", { ascending: false }).limit(200).returns<Earning[]>(),
       supabase.from("payout_requests").select("id, amount_cents, status, created_at, note").eq("curator_id", cur.id).order("created_at", { ascending: false }).limit(20).returns<Payout[]>(),
       supabase.rpc("my_payout_details").maybeSingle<{ payout_method: string | null; payout_paypal: string | null; payout_iban: string | null; payout_holder: string | null; vat_id: string | null }>(),
       supabase.from("curator_stats").select("*").eq("curator_id", cur.id).maybeSingle<CuratorStats>(),
@@ -68,7 +69,10 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
     .from("profiles").select("id", { count: "exact", head: true }).eq("referred_by", cur.id);
 
   const list = earnings ?? [];
-  const balance = list.reduce((s, x) => s + x.amount_cents, 0);
+  const nowIso = isoFromNow(0);
+  const isAvailable = (x: Earning) => x.amount_cents < 0 || x.available_at <= nowIso;
+  const balance = list.filter(isAvailable).reduce((s, x) => s + x.amount_cents, 0);
+  const onHold = list.filter((x) => !isAvailable(x)).reduce((s, x) => s + x.amount_cents, 0);
   const earned = list.filter((x) => x.kind === "review" || x.kind === "referral" || x.kind === "adjust").reduce((s, x) => s + x.amount_cents, 0);
   const referralSum = list.filter((x) => x.kind === "referral").reduce((s, x) => s + x.amount_cents, 0);
   const base = cfg?.curator_cents_per_credit ?? 45;
@@ -96,7 +100,7 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
       {(pendingPl ?? 0) > 0 && <div className="mt-6"><Notice kind="ok">{tf(e.pendingPlaylists, { n: pendingPl ?? 0 })}</Notice></div>}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <Stat label={e.balance} value={money(balance)} />
+        <Stat label={e.balance} value={money(balance)} hint={onHold > 0 ? tf(e.onHold, { amount: money(onHold), days: cfg?.hold_days ?? 14 }) : undefined} />
         <Stat label={e.earnedTotal} value={money(earned)} />
         <Stat
           label={e.share}
@@ -199,7 +203,10 @@ export default async function EarningsPage({ searchParams }: PageProps<"/curator
               <div key={x.id} className="flex items-center justify-between gap-4 p-4 text-sm">
                 <div>
                   <div className="font-semibold">{e.kinds[x.kind]}</div>
-                  <div className="text-xs text-muted">{dateFmt(x.created_at, locale)}{x.note ? ` · ${x.note}` : ""}</div>
+                  <div className="text-xs text-muted">
+                    {dateFmt(x.created_at, locale)}{x.note ? ` · ${x.note}` : ""}
+                    {!isAvailable(x) && ` · ${tf(e.availableFrom, { date: dateFmt(x.available_at, locale) })}`}
+                  </div>
                 </div>
                 <div className={`font-bold ${x.amount_cents < 0 ? "text-muted" : "text-ok"}`}>
                   {x.amount_cents > 0 ? "+" : ""}{money(x.amount_cents)}

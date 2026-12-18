@@ -12,6 +12,10 @@ alter table settings add column if not exists payout_min_cents int not null defa
 -- Empfehlungsprovision in % vom Netto-Kaufbetrag
 alter table settings add column if not exists referral_pct int not null default 5 check (referral_pct between 0 and 30);
 alter table settings add column if not exists referral_months int not null default 12 check (referral_months between 0 and 60);
+alter table settings add column if not exists hold_days int not null default 14 check (hold_days between 0 and 120);
+-- Harte Obergrenze: Kuratorbetrag kann nie so hoch werden, dass Playli draufzahlt
+alter table settings drop constraint if exists settings_curator_cap;
+alter table settings add constraint settings_curator_cap check (curator_cents_per_credit <= 60 and top_curator_cents_per_credit <= 60);
 
 -- ---------- Kuratoren: Auszahlungsdaten --------------------------------
 alter table curators add column if not exists payout_method text check (payout_method in ('paypal', 'iban'));
@@ -53,6 +57,64 @@ update playlists p set market = 'lofi_intl'
 alter table profiles add column if not exists referred_by uuid references curators (id) on delete set null;
 alter table profiles add column if not exists referred_at timestamptz;
 
+-- ---------- Geschenkte Credits nie an Kuratoren auszahlen -------------------
+-- bonus_credits = Teil der Credits, der nicht bezahlt wurde (Admin-Gutschrift).
+alter table profiles add column if not exists bonus_credits int not null default 0 check (bonus_credits >= 0);
+-- paid_credits = Teil von credits_spent, der aus gekauften Credits stammt (nur dafür verdient der Kurator).
+alter table submissions add column if not exists paid_credits int not null default 0 check (paid_credits >= 0);
+update submissions set paid_credits = credits_spent where paid_credits = 0 and credits_spent > 0;
+
+create or replace function admin_grant_credits(p_user uuid, p_amount int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'no_permission'; end if;
+  update profiles set
+    credits = greatest(credits + p_amount, 0),
+    bonus_credits = case when p_amount > 0 then bonus_credits + p_amount
+                         else least(bonus_credits, greatest(credits + p_amount, 0)) end
+  where id = p_user;
+  insert into credit_ledger (profile_id, delta, reason, ref) values (p_user, p_amount, 'admin', auth.uid()::text);
+end $$;
+
+create or replace function expire_and_refund() returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0;
+begin
+  for r in select * from submissions where status = 'pending' and due_at < now() for update skip locked loop
+    update submissions set status = 'expired', decided_at = now() where id = r.id;
+    if r.credits_spent > 0 then
+      update profiles set credits = credits + r.credits_spent,
+                          bonus_credits = bonus_credits + (r.credits_spent - r.paid_credits)
+        where id = r.artist_id;
+      insert into credit_ledger (profile_id, delta, reason, ref) values (r.artist_id, r.credits_spent, 'refund', r.id::text);
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- ---------- Erstattung / Rückbuchung einer Zahlung (vom Stripe-Webhook) ---
+alter table credit_ledger drop constraint if exists credit_ledger_reason_check;
+alter table credit_ledger add constraint credit_ledger_reason_check
+  check (reason in ('purchase', 'submission', 'refund', 'admin', 'reversal'));
+
+create or replace function reverse_purchase(p_session text, p_credits int) returns int
+language plpgsql security definer set search_path = public as $$
+declare v_buy credit_ledger%rowtype; v_take int;
+begin
+  select * into v_buy from credit_ledger where stripe_session_id = p_session and reason = 'purchase';
+  if not found then return 0; end if;
+  if exists (select 1 from credit_ledger where ref = 'rev:' || p_session) then return 0; end if; -- schon erledigt
+  select least(greatest(p_credits, 0), credits) into v_take from profiles where id = v_buy.profile_id for update;
+  update profiles set credits = credits - v_take, bonus_credits = least(bonus_credits, credits - v_take) where id = v_buy.profile_id;
+  insert into credit_ledger (profile_id, delta, reason, ref) values (v_buy.profile_id, -v_take, 'reversal', 'rev:' || p_session);
+  -- Empfehlungsprovision zurücknehmen
+  insert into curator_earnings (curator_id, kind, amount_cents, ref, note)
+    select curator_id, 'adjust', -amount_cents, 'rev:' || p_session, 'Zahlung erstattet'
+    from curator_earnings where kind = 'referral' and ref = p_session;
+  return v_take;
+end $$;
+
 -- ---------- Einreichungen: Feedback-Bewertung durch den Artist ---------
 alter table submissions add column if not exists artist_rating smallint check (artist_rating in (-1, 1));
 
@@ -66,6 +128,8 @@ create table if not exists curator_earnings (
   payout_id uuid,
   ref text,
   note text,
+  -- Verdienst wird erst nach Ablauf der Widerrufs-/Erstattungsfrist auszahlbar
+  available_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 create index if not exists curator_earnings_idx on curator_earnings (curator_id, created_at desc);
@@ -135,8 +199,10 @@ begin
   if not found or v_cur.is_playli then return new; end if;   -- Playli selbst verdient nichts an sich
   select * into v_cfg from settings limit 1;
   v_cents := case when is_top_curator(v_cur.id) then v_cfg.top_curator_cents_per_credit else v_cfg.curator_cents_per_credit end;
-  insert into curator_earnings (curator_id, kind, amount_cents, submission_id, note)
-  values (v_cur.id, 'review', new.credits_spent * v_cents, new.id, new.credits_spent || ' × ' || v_cents || ' ct')
+  if new.paid_credits <= 0 then return new; end if;            -- nur gekaufte Credits werden vergütet
+  insert into curator_earnings (curator_id, kind, amount_cents, submission_id, note, available_at)
+  values (v_cur.id, 'review', new.paid_credits * v_cents, new.id, new.paid_credits || ' × ' || v_cents || ' ct',
+          now() + make_interval(days => v_cfg.hold_days))
   on conflict (submission_id) do nothing;
   return new;
 end $$;
@@ -155,8 +221,9 @@ begin
   if v_prof.referred_at < now() - make_interval(months => v_cfg.referral_months) then return; end if;
   select * into v_cur from curators where id = v_prof.referred_by and approved and not is_playli;
   if not found or v_cur.owner_id = p_user then return; end if;
-  insert into curator_earnings (curator_id, kind, amount_cents, ref, note)
-  values (v_cur.id, 'referral', round(p_cents * v_cfg.referral_pct / 100.0), p_ref, v_cfg.referral_pct || ' %')
+  insert into curator_earnings (curator_id, kind, amount_cents, ref, note, available_at)
+  values (v_cur.id, 'referral', round(p_cents * v_cfg.referral_pct / 100.0), p_ref, v_cfg.referral_pct || ' %',
+          now() + make_interval(days => v_cfg.hold_days))
   on conflict (ref) where kind = 'referral' do nothing;
 end $$;
 
@@ -201,9 +268,15 @@ begin
   if exists (select 1 from payout_requests where curator_id = v_cur.id and status = 'requested') then
     raise exception 'payout_open';
   end if;
-  select coalesce(sum(amount_cents), 0) into v_bal from curator_earnings where curator_id = v_cur.id;
+  select coalesce(sum(amount_cents), 0) into v_bal from curator_earnings
+    where curator_id = v_cur.id and (amount_cents < 0 or available_at <= now());
   select payout_min_cents into v_min from settings limit 1;
-  if v_bal < greatest(v_min, 1) then raise exception 'payout_min:%', v_min; end if;
+  if v_bal < greatest(v_min, 1) then
+    if exists (select 1 from curator_earnings where curator_id = v_cur.id and amount_cents > 0 and available_at > now()) then
+      raise exception 'payout_hold';
+    end if;
+    raise exception 'payout_min:%', v_min;
+  end if;
   v_details := case v_cur.payout_method
     when 'paypal' then 'PayPal: ' || v_cur.payout_paypal
     else 'IBAN: ' || v_cur.payout_iban || ' (' || coalesce(v_cur.payout_holder, '') || ')' end
@@ -273,6 +346,9 @@ declare
   v_balance int;
   v_i int;
   v_pl playlists%rowtype;
+  v_bonus int := 0;      -- davon aus geschenkten Credits
+  v_b int;
+  v_item_cost int;
 begin
   if v_user is null then raise exception 'not_logged_in'; end if;
   if exists (select 1 from profiles where id = v_user and deletion_requested_at is not null) then
@@ -299,7 +375,8 @@ begin
   end if;
 
   if v_cost > 0 then
-    update profiles set credits = credits - v_cost
+    select least(bonus_credits, v_cost) into v_bonus from profiles where id = v_user for update;
+    update profiles set credits = credits - v_cost, bonus_credits = bonus_credits - v_bonus
       where id = v_user and credits >= v_cost
       returning credits into v_balance;
     if not found then raise exception 'no_credits'; end if;
@@ -309,10 +386,13 @@ begin
 
   for v_i in 1..v_count loop
     select * into v_pl from playlists where id = p_playlist_ids[v_i];
-    insert into submissions (artist_id, track_id, playlist_id, tier, credits_spent, pitch, tags, match_score, due_at)
+    v_item_cost := case when p_tier = 'premium' then v_pl.premium_cost else 0 end;
+    v_b := least(v_bonus, v_item_cost);
+    v_bonus := v_bonus - v_b;
+    insert into submissions (artist_id, track_id, playlist_id, tier, credits_spent, paid_credits, pitch, tags, match_score, due_at)
     values (
       v_user, p_track_id, v_pl.id, p_tier,
-      case when p_tier = 'premium' then v_pl.premium_cost else 0 end,
+      v_item_cost, v_item_cost - v_b,
       nullif(trim(p_pitch), ''), coalesce(p_tags, '{}'),
       p_scores[v_i],
       case when p_tier = 'premium' then now() + make_interval(hours => v_cfg.premium_response_hours)
@@ -344,6 +424,8 @@ grant execute on function my_payout_details() to authenticated;
 -- ---------- Rechte ------------------------------------------------------
 revoke execute on function credit_referral(uuid, int, text) from public, anon, authenticated;
 grant execute on function credit_referral(uuid, int, text) to service_role;
+revoke execute on function reverse_purchase(text, int) from public, anon, authenticated;
+grant execute on function reverse_purchase(text, int) to service_role;
 revoke execute on function attribute_referral(uuid, text) from public, anon, authenticated;
 grant execute on function attribute_referral(uuid, text) to service_role;
 revoke execute on function save_payout_details(text, text, text, text, text) from public, anon;
