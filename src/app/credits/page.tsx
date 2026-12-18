@@ -17,6 +17,8 @@ export default async function CreditsPage({ searchParams }: PageProps<"/credits"
   const sp = await searchParams;
   const { lang, t } = await getT();
   const c = t.credits;
+  const chosen = CREDIT_PACKS.find((p) => p.id === sp.paket)?.id
+    ?? CREDIT_PACKS.find((p) => "highlight" in p && p.highlight)?.id;
   const L = LOCALE[lang];
   const { supabase, profile } = await requireUser("/credits");
   const { data: ledger } = await supabase
@@ -40,14 +42,14 @@ export default async function CreditsPage({ searchParams }: PageProps<"/credits"
       {!stripeConfigured() ? (
         <div className="card mt-8 p-6 text-muted">{c.soon}</div>
       ) : (
-        <form action={buyPack} className="mt-8">
+        <form key={chosen} action={buyPack} className="mt-8">
           <div className="grid gap-4 md:grid-cols-3">
             {CREDIT_PACKS.map((p) => (
               <label key={p.id} className="group card relative cursor-pointer p-6 transition hover:!border-accent/50 has-[:checked]:!border-accent has-[:checked]:!bg-accent/10 has-[:checked]:ring-2 has-[:checked]:ring-accent/40">
                 {"highlight" in p && p.highlight && (
                   <span className="absolute right-4 top-4 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink">{c.popular}</span>
                 )}
-                <input type="radio" name="pack" value={p.id} defaultChecked={"highlight" in p && p.highlight} className="sr-only" />
+                <input type="radio" name="pack" value={p.id} defaultChecked={p.id === chosen} className="sr-only" />
                 <div className="flex items-center gap-2">
                   <span className="grid size-4 place-items-center rounded-full border border-line group-has-[:checked]:border-accent group-has-[:checked]:bg-accent"><span className="size-1.5 rounded-full bg-accent-ink opacity-0 group-has-[:checked]:opacity-100" /></span>
                   <span className="label">{c.packs[p.id] ?? p.label}</span>

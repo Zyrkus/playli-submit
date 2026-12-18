@@ -10,7 +10,7 @@ import { tf } from "@/lib/i18n/dict";
 export async function buyPack(form: FormData) {
   const pack = CREDIT_PACKS.find((p) => p.id === form.get("pack"));
   if (!pack) redirect("/credits?fehler=paket");
-  if (form.get("consent") !== "on") redirect("/credits?fehler=zustimmung");
+  if (form.get("consent") !== "on") redirect(`/credits?fehler=zustimmung&paket=${pack.id}`);
 
   const { lang, t } = await getT();
   const supabase = await createClient();
@@ -37,8 +37,8 @@ export async function buyPack(form: FormData) {
         },
       },
     ],
-    success_url: `${SITE.url}/credits?bezahlt=1`,
-    cancel_url: `${SITE.url}/credits`,
+    success_url: `${SITE.url}/credits?bezahlt=1&paket=${pack.id}`,
+    cancel_url: `${SITE.url}/credits?paket=${pack.id}`,
   });
   redirect(session.url!);
 }
