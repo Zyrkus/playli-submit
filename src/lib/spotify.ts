@@ -117,16 +117,33 @@ function metaTags(html: string) {
   return out;
 }
 
+const UA = "PlayliSubmitBot/1.0 (+https://submit.playli.de)";
+
+/** Artists aus dem öffentlichen Spotify-Player (Links auf /artist/…). */
+async function embedArtists(id: string): Promise<{ names: string[]; ids: string[] }> {
+  try {
+    const res = await fetch(`https://open.spotify.com/embed/track/${id}`, { cache: "no-store", headers: { "user-agent": UA } });
+    if (!res.ok) return { names: [], ids: [] };
+    const html = await res.text();
+    const seen = new Map<string, string>();
+    for (const m of html.matchAll(/<a\b[^>]*href="https:\/\/open\.spotify\.com\/artist\/([A-Za-z0-9]{22})[^"]*"[^>]*>([\s\S]*?)<\/a>/gi)) {
+      const name = decodeHtml(m[2].replace(/<[^>]+>/g, "")).trim();
+      if (name && !seen.has(m[1])) seen.set(m[1], name);
+    }
+    return { names: [...seen.values()], ids: [...seen.keys()] };
+  } catch {
+    return { names: [], ids: [] };
+  }
+}
+
 /** Song-Infos aus der öffentlichen Spotify-Seite (open.spotify.com/track/…). */
 export async function fetchTrackPage(id: string): Promise<TrackInfo | null> {
   let html: string;
   try {
     const res = await fetch(`https://open.spotify.com/track/${id}`, {
       cache: "no-store",
-      headers: {
-        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-        "accept-language": "de-DE,de;q=0.9,en;q=0.8",
-      },
+      // Ehrliche Bot-Kennung: Browser bekommen nur die App-Hülle ohne Meta-Daten.
+      headers: { "user-agent": UA, "accept-language": "de-DE,de;q=0.9,en;q=0.8" },
     });
     if (!res.ok) {
       console.warn("[spotify-page] HTTP", res.status, res.url);
@@ -155,6 +172,12 @@ export async function fetchTrackPage(id: string): Promise<TrackInfo | null> {
     const first = one("og:description")?.split(" · ")[0];
     if (first) names = first.split(/,\s*/);
   }
+  let ids = artistIds;
+  if (names.length === 0) {
+    const e = await embedArtists(id);
+    names = e.names;
+    if (ids.length === 0) ids = e.ids;
+  }
   const seconds = Number(one("music:duration"));
   const release = one("music:release_date");
 
@@ -162,7 +185,7 @@ export async function fetchTrackPage(id: string): Promise<TrackInfo | null> {
     spotify_id: id,
     title,
     artist_names: names.map((n) => n.trim()).filter(Boolean).slice(0, 10),
-    artist_ids: artistIds.slice(0, 10),
+    artist_ids: ids.slice(0, 10),
     image_url: one("og:image"),
     release_date: release && /^\d{4}(-\d{2}){0,2}$/.test(release) ? release : null,
     duration_ms: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : null,
@@ -194,13 +217,13 @@ export async function fetchTrack(id: string): Promise<TrackInfo | null> {
   }
   const page = await fetchTrackPage(id);
   if (page) return page;
-  const o = await oembed("track", id);
+  const [o, e] = await Promise.all([oembed("track", id), embedArtists(id)]);
   if (!o?.title) return null;
   return {
     spotify_id: id,
     title: o.title,
-    artist_names: [],
-    artist_ids: [],
+    artist_names: e.names,
+    artist_ids: e.ids,
     image_url: o.thumbnail_url ?? null,
     release_date: null,
     duration_ms: null,
