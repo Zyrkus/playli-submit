@@ -51,6 +51,7 @@ const de = {
     ctaPlaylists: "Alle Playlists ansehen",
     openCount: "{n} Playlists offen für Einreichungen",
     reach: " · {n} Follower gesamt",
+    songsTotal: " · {n} Songs kuratiert",
     steps: [
       ["Link einfügen", "Spotify-Link deines Songs einfügen, Genre und Stimmung wählen."],
       ["Passende Listen", "Wir zeigen dir, welche Playlists am besten passen, mit Match-Wert."],
@@ -72,6 +73,7 @@ const de = {
     lead: "Alle Listen, die gerade neue Musik suchen. Klick auf den Namen öffnet Spotify.",
     empty: "Noch keine Playlists eingetragen.",
     followers: "{n} Follower",
+    songs: "{n} Songs",
     credit: "{n} Credit",
     creditsN: "{n} Credits",
     premiumOnly: "nur Premium",
@@ -386,6 +388,7 @@ const en: Dict = {
     ctaPlaylists: "See all playlists",
     openCount: "{n} playlists open for submissions",
     reach: " · {n} followers in total",
+    songsTotal: " · {n} songs curated",
     steps: [
       ["Paste a link", "Paste your song's Spotify link, pick genre and mood."],
       ["Matching playlists", "We show you which playlists fit best, with a match score."],
@@ -407,6 +410,7 @@ const en: Dict = {
     lead: "All playlists currently looking for new music. Click a name to open Spotify.",
     empty: "No playlists listed yet.",
     followers: "{n} followers",
+    songs: "{n} songs",
     credit: "{n} credit",
     creditsN: "{n} credits",
     premiumOnly: "Premium only",

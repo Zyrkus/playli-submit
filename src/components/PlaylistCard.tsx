@@ -11,7 +11,10 @@ export function Cover({ src, alt, size = 64 }: { src: string | null; alt: string
   );
 }
 
-export function PlaylistCard({ p, t, locale, extra }: { p: Playlist; t: Dict["playlists"]; locale: string; extra?: React.ReactNode }) {
+export function PlaylistCard({ p, t, locale, extra }: { p: Playlist & { track_count?: number | null }; t: Dict["playlists"]; locale: string; extra?: React.ReactNode }) {
+  const size = p.followers != null
+    ? tf(t.followers, { n: fmt(p.followers, locale) })
+    : p.track_count != null ? tf(t.songs, { n: fmt(p.track_count, locale) }) : null;
   return (
     <div className="card flex gap-4 p-4">
       <Cover src={p.image_url} alt={p.name} size={72} />
@@ -20,7 +23,7 @@ export function PlaylistCard({ p, t, locale, extra }: { p: Playlist; t: Dict["pl
           {p.name}
         </a>
         <div className="mt-0.5 text-sm text-muted">
-          {tf(t.followers, { n: fmt(p.followers, locale) })} · {tf(p.premium_cost > 1 ? t.creditsN : t.credit, { n: p.premium_cost })}
+          {size && `${size} · `}{tf(p.premium_cost > 1 ? t.creditsN : t.credit, { n: p.premium_cost })}
           {!p.allow_free && ` · ${t.premiumOnly}`}
         </div>
         <div className="mt-2 flex flex-wrap gap-1">

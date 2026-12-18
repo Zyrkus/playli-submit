@@ -258,9 +258,38 @@ export async function fetchPlaylist(id: string): Promise<PlaylistInfo | null> {
       track_count: p.items?.total ?? p.tracks?.total ?? null,
     };
   }
+  const page = await fetchPlaylistPage(id);
+  if (page) return page;
   const o = await oembed("playlist", id);
   if (!o?.title) return null;
   return { name: o.title, description: null, image_url: o.thumbnail_url ?? null, followers: null, track_count: null };
+}
+
+/** Playlist-Infos aus der öffentlichen Spotify-Seite (ohne Follower – die gibt es nur über die API). */
+async function fetchPlaylistPage(id: string): Promise<PlaylistInfo | null> {
+  try {
+    const res = await fetch(`https://open.spotify.com/playlist/${id}`, {
+      cache: "no-store",
+      headers: { "user-agent": UA, "accept-language": "de-DE,de;q=0.9,en;q=0.8" },
+    });
+    if (!res.ok) return null;
+    const m = metaTags(await res.text());
+    const one = (k: string) => m.get(k)?.[0] || null;
+    const name = one("og:title");
+    if (!name) return null;
+    const desc = one("og:description");
+    const count = Number(one("music:song_count"));
+    return {
+      name,
+      // Spotifys Standardtext („Playlist · Playli · 50 items“) ist keine echte Beschreibung.
+      description: desc && !/^Playlist\s·/.test(desc) ? desc : null,
+      image_url: one("og:image"),
+      followers: null,
+      track_count: Number.isInteger(count) && count >= 0 ? count : null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** Track-IDs einer Playlist in Reihenfolge (nur mit API). */
