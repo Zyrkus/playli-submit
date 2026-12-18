@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchPlaylistTrackIds, spotifyApiConfigured } from "@/lib/spotify";
 import { syncPlaylists } from "@/lib/playlist-sync";
-import { sendMail } from "@/lib/email";
+import { mailLayout, sendMail } from "@/lib/email";
 import { SITE } from "@/lib/config";
 import { DICTS } from "@/lib/i18n/dict";
 
@@ -83,9 +83,11 @@ export async function GET(req: NextRequest) {
       await sendMail(
         o.email,
         en ? `⏰ ${n} Premium submission(s) due soon` : `⏰ ${n} Premium-Einreichung(en) bald fällig`,
-        en
-          ? `<p>Please decide by tomorrow, otherwise the credits are refunded automatically.</p><p><a href="${SITE.url}/curator">${DICTS.en.cur.queue}</a></p>`
-          : `<p>Bitte bis morgen entscheiden, sonst werden die Credits automatisch erstattet.</p><p><a href="${SITE.url}/curator">${DICTS.de.cur.queue}</a></p>`,
+        mailLayout(
+          en
+            ? `<p>Please decide by tomorrow, otherwise the credits are refunded automatically.</p><p><a href="${SITE.url}/curator">${DICTS.en.cur.queue}</a></p>`
+            : `<p>Bitte bis morgen entscheiden, sonst werden die Credits automatisch erstattet.</p><p><a href="${SITE.url}/curator">${DICTS.de.cur.queue}</a></p>`,
+        ),
       ).catch(() => false);
     }
   }

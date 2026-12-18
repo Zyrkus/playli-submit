@@ -36,11 +36,19 @@ export async function sendMail(to: string | null | undefined, subject: string, h
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+/** Gemeinsamer Rahmen für alle Mails: Playli-Logo oben, Absenderzeile unten. */
+export function mailLayout(inner: string) {
+  return `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#18181b">
+    <p style="margin:0 0 24px"><img src="${SITE.url}/brand/playli-logo-black.png" alt="Playli" width="120" style="display:block;width:120px;height:auto"></p>
+    ${inner}
+    <hr style="border:none;border-top:1px solid #e4e4e7;margin:24px 0">
+    <p style="font-size:12px;color:#a1a1aa;margin:0">Playli · ein Angebot der ZYRKUS GmbH · Greifswalder Str. 24, 10405 Berlin · <a href="${SITE.url}" style="color:#a1a1aa">submit.playli.de</a></p>
+  </div>`;
+}
+
 export function decisionMail(m: Dict["mail"], opts: { track: string; playlist: string; accepted: boolean; feedback: string | null }) {
   const head = tf(opts.accepted ? m.accepted : m.declined, { track: esc(opts.track), playlist: `<b>${esc(opts.playlist)}</b>` });
-  return `<div style="font-family:system-ui,sans-serif;max-width:560px">
-    <p>${head}</p>
+  return mailLayout(`<p style="font-size:16px">${head}</p>
     ${opts.feedback ? `<p style="padding:12px;background:#f4f4f5;border-radius:8px">${esc(opts.feedback)}</p>` : ""}
-    <p><a href="${SITE.url}/dashboard">${m.toDashboard}</a></p>
-    <p style="color:#71717a;font-size:12px">Playli · ${SITE.mainSite}</p></div>`;
+    <p><a href="${SITE.url}/dashboard" style="display:inline-block;background:#8b5cf6;color:#fff;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:999px">${m.toDashboard}</a></p>`);
 }
