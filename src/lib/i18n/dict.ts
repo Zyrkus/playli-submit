@@ -40,7 +40,7 @@ const de = {
     terms: "AGB",
   },
   home: {
-    kicker: "Playlist-Netzwerk aus Deutschland, Österreich & der Schweiz",
+    kicker: "Playlist-Netzwerk für Deutschland, Österreich & die Schweiz",
     h1a: "Deine Musik.",
     h1b: "Unsere Playlists.",
     lead: "Reiche deinen Song direkt bei den Playli-Playlists ein. Wir hören alles selbst, antworten ehrlich und nehmen auf, was passt: Deutschrap, Schlager, LoFi, House und mehr.",
@@ -321,7 +321,7 @@ const en: Dict = {
     terms: "Terms",
   },
   home: {
-    kicker: "Playlist network from Germany, Austria & Switzerland",
+    kicker: "Playlist network for Germany, Austria & Switzerland",
     h1a: "Your music.",
     h1b: "Our playlists.",
     lead: "Submit your song directly to the Playli playlists. We listen to everything ourselves, answer honestly and add what fits: German rap, Schlager, lo-fi, house and more.",

@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { syncPlaylists } from "@/lib/playlist-sync";
 
 export async function approveCurator(form: FormData) {
   const { supabase } = await requireAdmin();
@@ -32,4 +35,11 @@ export async function saveSettings(form: FormData) {
     })
     .eq("id", true);
   revalidatePath("/admin");
+}
+
+export async function syncAllPlaylists() {
+  await requireAdmin();
+  const r = await syncPlaylists(createAdminClient());
+  revalidatePath("/", "layout");
+  redirect(`/admin?sync=${r.updated}-${r.total}`);
 }

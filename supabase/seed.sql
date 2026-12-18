@@ -6,7 +6,7 @@
 
 insert into curators (name, slug, bio, website, is_playli, approved)
 values ('Playli', 'playli',
-        'Unabhängiges Playlist-Netzwerk aus Deutschland, Österreich und der Schweiz.',
+        'Unabhängiges Playlist-Netzwerk für Deutschland, Österreich und die Schweiz.',
         'https://playli.de', true, true)
 on conflict (slug) do nothing;
 

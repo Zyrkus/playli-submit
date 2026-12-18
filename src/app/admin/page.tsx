@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { euro } from "@/lib/config";
 import { Stat, dateFmt as dateDE } from "@/components/ui";
-import { approveCurator, grantCredits, saveSettings } from "./actions";
+import { approveCurator, grantCredits, saveSettings, syncAllPlaylists } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
+  const sp = await searchParams;
   const { supabase } = await requireAdmin();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
 
@@ -22,7 +23,17 @@ export default async function AdminPage() {
 
   return (
     <div className="py-12">
-      <h1 className="text-3xl font-black">Admin</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-3xl font-black">Admin</h1>
+        <form action={syncAllPlaylists}>
+          <button className="btn btn-ghost">↻ Cover &amp; Daten von Spotify laden</button>
+        </form>
+      </div>
+      {typeof sp.sync === "string" && (
+        <div className="mt-4 rounded-xl border border-ok/40 bg-ok/10 p-4 text-sm">
+          ✓ {sp.sync.split("-")[0]} von {sp.sync.split("-")[1]} Playlists aktualisiert.
+        </div>
+      )}
       <div className="mt-8 grid grid-cols-3 gap-4">
         <Stat label="Nutzer" value={users ?? 0} />
         <Stat label="Einreichungen" value={subs ?? 0} />

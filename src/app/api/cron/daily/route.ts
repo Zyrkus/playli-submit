@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchPlaylist, fetchPlaylistTrackIds, spotifyApiConfigured } from "@/lib/spotify";
+import { fetchPlaylistTrackIds, spotifyApiConfigured } from "@/lib/spotify";
+import { syncPlaylists } from "@/lib/playlist-sync";
 import { sendMail } from "@/lib/email";
 import { SITE } from "@/lib/config";
 import { DICTS } from "@/lib/i18n/dict";
@@ -26,23 +27,8 @@ export async function GET(req: NextRequest) {
   const { data: expired, error: expErr } = await db.rpc("expire_and_refund");
   report.expired = expErr ? expErr.message : expired;
 
-  // 2 – Snapshots
-  const { data: playlists } = await db.from("playlists").select("id, spotify_id");
-  let snapshots = 0;
-  for (const p of playlists ?? []) {
-    const info = await fetchPlaylist(p.spotify_id);
-    if (!info) continue;
-    await db.from("playlists").update({
-      name: info.name,
-      image_url: info.image_url,
-      ...(info.followers != null ? { followers: info.followers } : {}),
-    }).eq("id", p.id);
-    if (info.followers != null || info.track_count != null) {
-      await db.from("playlist_snapshots").insert({ playlist_id: p.id, followers: info.followers, track_count: info.track_count });
-      snapshots++;
-    }
-  }
-  report.snapshots = snapshots;
+  // 2 – Cover, Namen, Follower + Snapshots
+  report.playlists = await syncPlaylists(db);
 
   // 3 – Platzierungen prüfen (nur mit Spotify-API möglich)
   if (spotifyApiConfigured()) {
