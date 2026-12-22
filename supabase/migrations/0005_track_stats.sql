@@ -12,16 +12,16 @@ create index if not exists track_stats_idx on track_stats (track_id, source, tak
 
 alter table track_stats enable row level security;
 
--- Lesen: wer den Song eingereicht hat (offene Quellen) bzw. wer die manuelle Angabe gemacht hat
+-- Lesen: manuelle Angaben nur der Artist selbst; offene Quellen (öffentliche Daten) jeder angemeldete Nutzer
 drop policy if exists track_stats_read on track_stats;
 create policy track_stats_read on track_stats for select using (
   (source = 'manual' and artist_id = auth.uid())
-  or (source <> 'manual' and exists (select 1 from submissions s where s.track_id = track_stats.track_id and s.artist_id = auth.uid()))
+  or (source <> 'manual' and auth.uid() is not null)
 );
 
--- Manuelle Angaben darf der Artist selbst für eigene Songs eintragen; offene Quellen schreibt nur der Server
+-- Manuelle Angaben (Release-Fenster 24 h / 7 Tage / 28 Tage aus Spotify for Artists) trägt der Artist selbst ein;
+-- offene Quellen schreibt nur der Server
 drop policy if exists track_stats_insert_manual on track_stats;
 create policy track_stats_insert_manual on track_stats for insert with check (
   source = 'manual' and artist_id = auth.uid()
-  and exists (select 1 from submissions s where s.track_id = track_stats.track_id and s.artist_id = auth.uid())
 );
