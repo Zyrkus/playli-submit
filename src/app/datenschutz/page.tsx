@@ -17,6 +17,7 @@ export default function Datenschutz() {
         <li><strong>Konto:</strong> E-Mail-Adresse, Spracheinstellung, optional Anzeigename, Artist-Name, Spotify-Artist-Link, Instagram-Handle.</li>
         <li><strong>Einreichungen:</strong> eingereichte Spotify-Tracks, gewählte Playlists und Tags, dein Pitch, Entscheidungen und Feedback.</li>
         <li><strong>Zahlungen:</strong> Credit-Käufe (Betrag, Zeitpunkt, Zahlungs-ID). Zahlungsdaten wie Kartennummern verarbeitet ausschließlich Stripe.</li>
+        <li><strong>Track-Vergleich:</strong> Streaming-Zahlen, die du freiwillig einträgst (z. B. Streams aus Spotify for Artists), sind nur für dein Konto sichtbar und werden nicht an Kuratoren oder Dritte weitergegeben. Zusätzlich rufen wir öffentliche Kennzahlen zu deinen Songs ab (Deezer, optional Last.fm und YouTube); dabei werden Titel und Artist-Name übermittelt, keine Kontodaten. Du kannst eingetragene Zahlen mit der Kontolöschung entfernen lassen.</li>
         <li><strong>Technisch:</strong> Server-Logs (IP-Adresse, Zeitpunkt, Seite) und ein Sitzungs-Cookie für den Login.</li>
       </ul>
       <p>Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO), bei Logs unser berechtigtes Interesse am sicheren Betrieb (lit. f) und bei Rechnungsdaten gesetzliche Aufbewahrungspflichten (lit. c).</p>

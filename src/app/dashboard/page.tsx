@@ -76,6 +76,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
         </div>
         <div className="flex gap-2">
           <Link href="/submit" className="btn btn-primary">{d.newSong}</Link>
+          <Link href="/compare" className="btn btn-ghost">{lang === "en" ? "Compare tracks" : "Track-Vergleich"}</Link>
           <Link href="/account" className="btn btn-ghost">{t.nav.account}</Link>
         </div>
       </div>
