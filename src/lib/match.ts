@@ -13,3 +13,9 @@ export function rankPlaylists<T extends Pick<Playlist, "tags">>(artistTags: stri
     .map((p) => ({ playlist: p, score: matchScore(artistTags, p) }))
     .sort((a, b) => b.score - a.score);
 }
+
+/** Welche der gewählten Artist-Tags die Playlist trägt (für „Warum passt das?“). */
+export function matchedTags(artistTags: string[], playlist: Pick<Playlist, "tags">): string[] {
+  const set = new Set(playlist.tags.map((t) => t.toLowerCase()));
+  return artistTags.filter((t) => set.has(t.toLowerCase()));
+}
