@@ -66,6 +66,21 @@ export default async function Home() {
         )}
       </section>
 
+      {playlists.length > 0 && (
+        <section className="mb-4 grid gap-4 sm:grid-cols-3">
+          {[
+            [String(playlists.length), h.statPlaylists],
+            [h.statAnswerValue, h.statAnswer],
+            [h.statRefundValue, h.statRefund],
+          ].map(([value, label]) => (
+            <div key={label} className="card p-5 text-center">
+              <div className="gradient-text text-3xl font-black">{value}</div>
+              <div className="mt-1 text-sm text-muted">{label}</div>
+            </div>
+          ))}
+        </section>
+      )}
+
       <section className="grid gap-4 sm:grid-cols-3">
         {h.steps.map(([title, text], i) => (
           <div key={title} className="card p-6">

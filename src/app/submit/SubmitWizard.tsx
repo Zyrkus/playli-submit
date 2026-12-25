@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { lookupTrack, submitTrack } from "./actions";
 import { TAG_GROUPS } from "@/lib/config";
-import { rankPlaylists } from "@/lib/match";
+import { matchedTags, rankPlaylists } from "@/lib/match";
 import { Cover } from "@/components/PlaylistCard";
 import type { Playlist, Track } from "@/lib/types";
 
@@ -187,6 +187,9 @@ export function SubmitWizard(props: {
                       <div className="truncate text-xs text-muted">
                         {p.curators && !p.curators.is_playli ? `${p.curators.name} · ` : ""}{p.tags.slice(0, 4).join(" · ")}
                       </div>
+                      {tags.length > 0 && matchedTags(tags, p).length > 0 && (
+                        <div className="truncate text-xs text-ok">✓ {matchedTags(tags, p).join(" · ")}</div>
+                      )}
                     </div>
                     {tags.length > 0 && (
                       <span className={`text-sm font-bold ${score >= 75 ? "text-ok" : score >= 50 ? "text-warn" : "text-muted"}`}>
